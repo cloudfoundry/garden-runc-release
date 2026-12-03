@@ -24,7 +24,7 @@ import (
 	"code.cloudfoundry.org/guardian/grootfs/store/image_manager"
 	"code.cloudfoundry.org/lager/v3"
 	errorspkg "github.com/pkg/errors"
-	shortid "github.com/ventu-io/go-shortid"
+	"github.com/teris-io/shortid"
 	"golang.org/x/sys/unix"
 )
 
