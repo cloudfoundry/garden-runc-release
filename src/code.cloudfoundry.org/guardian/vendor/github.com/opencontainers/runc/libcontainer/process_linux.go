@@ -1,7 +1,6 @@
 package libcontainer
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,7 +42,7 @@ type parentProcess interface {
 	// start starts the process execution.
 	start() error
 
-	// send a SIGKILL to the process and wait for the exit.
+	// send a SIGKILL to the process and, if it is our child, wait for the exit.
 	terminate() error
 
 	// wait waits on the process returning the process state.
@@ -131,6 +130,20 @@ func (p *containerProcess) pid() int {
 	return p.cmd.Process.Pid
 }
 
+// setFinalPid makes p refer to the final "runc init" process, which nsexec
+// started and reported the pid of, rather than to the one we have started.
+func (p *containerProcess) setFinalPid(pid int) error {
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	p.cmd.Process = process
+	// Now that the final pid is known, let the sync socket use it to detect an
+	// init that dies without closing its end of the socket.
+	p.comm.syncSockParent.peerPid = pid
+	return nil
+}
+
 func (p *containerProcess) startTime() (uint64, error) {
 	stat, err := system.Stat(p.pid())
 	return stat.StartTime, err
@@ -165,7 +178,7 @@ func (p *containerProcess) terminate() error {
 	return err
 }
 
-func (p *containerProcess) wait() (*os.ProcessState, error) { //nolint:unparam
+func (p *containerProcess) wait() (*os.ProcessState, error) {
 	err := p.cmd.Wait()
 
 	// Return actual ProcessState even on Wait error
@@ -203,8 +216,8 @@ func tryResetCPUAffinity(pid int) {
 	// /sys/devices/system/cpu/possible and kernel_max.
 	// Instead, we use a huge buffer similarly to go 1.25 runtime in
 	// getCPUCount().
-	const maxCPUs = 64 * 1024
-	buf := bytes.Repeat([]byte{0xff}, maxCPUs/8)
+	buf := unix.NewCPUSet(configs.MaxCPU)
+	buf.Fill()
 	if err := linux.SchedSetaffinity(pid, buf); err != nil {
 		logrus.WithError(err).Warnf("resetting the CPU affinity of pid %d failed -- the container process may inherit runc's CPU affinity", pid)
 		return
@@ -214,7 +227,7 @@ func tryResetCPUAffinity(pid int) {
 // Starts setns process with specified initial CPU affinity.
 func (p *setnsProcess) startWithCPUAffinity() error {
 	aff := p.config.CPUAffinity
-	if aff == nil || aff.Initial == nil {
+	if aff == nil || len(aff.Initial) == 0 {
 		return p.cmd.Start()
 	}
 	errCh := make(chan error)
@@ -224,7 +237,7 @@ func (p *setnsProcess) startWithCPUAffinity() error {
 	go func() {
 		runtime.LockOSThread()
 		// Command inherits the CPU affinity.
-		if err := unix.SchedSetaffinity(unix.Gettid(), aff.Initial); err != nil {
+		if err := linux.SchedSetaffinity(unix.Gettid(), aff.Initial); err != nil {
 			errCh <- fmt.Errorf("error setting initial CPU affinity: %w", err)
 			return
 		}
@@ -243,14 +256,14 @@ func (p *setnsProcess) setFinalCPUAffinity() error {
 	aff := p.config.CPUAffinity
 	// If there was no affinity configured at all, we want to reset
 	// the affinity to make sure we don't inherit an unexpected one.
-	if aff == nil || aff.Final == nil && aff.Initial == nil {
+	if aff == nil || len(aff.Final) == 0 && len(aff.Initial) == 0 {
 		tryResetCPUAffinity(p.pid())
 		return nil
 	}
-	if aff.Final == nil {
+	if len(aff.Final) == 0 {
 		return nil
 	}
-	if err := unix.SchedSetaffinity(p.pid(), aff.Final); err != nil {
+	if err := linux.SchedSetaffinity(p.pid(), aff.Final); err != nil {
 		return fmt.Errorf("error setting final CPU affinity: %w", err)
 	}
 	return nil
@@ -585,9 +598,10 @@ func (p *setnsProcess) start() (retErr error) {
 	if !seenProcReady && ierr == nil {
 		ierr = errors.New("procReady not received")
 	}
-	// Must be done after Shutdown so the child will exit and we can wait for it.
+	// Do not wait for the child here: it may be unable to exit on its own
+	// (for example, if only one of its threads was killed), and the deferred
+	// error handler above terminates and reaps it anyway.
 	if ierr != nil {
-		_, _ = p.wait()
 		return ierr
 	}
 	return nil
@@ -620,11 +634,9 @@ func (p *setnsProcess) execSetns() error {
 	// Ignore the error in case the child has already been reaped for any reason
 	_, _ = firstChildProcess.Wait()
 
-	process, err := os.FindProcess(pid.Pid)
-	if err != nil {
+	if err := p.setFinalPid(pid.Pid); err != nil {
 		return err
 	}
-	p.cmd.Process = process
 	p.process.ops = p
 	return nil
 }
@@ -663,11 +675,9 @@ func (p *initProcess) waitForChildExit(childPid int) error {
 		return &exec.ExitError{ProcessState: status}
 	}
 
-	process, err := os.FindProcess(childPid)
-	if err != nil {
+	if err := p.setFinalPid(childPid); err != nil {
 		return err
 	}
-	p.cmd.Process = process
 	p.process.ops = p
 	return nil
 }
@@ -1118,13 +1128,13 @@ func pidGetFd(pid, srcFd int) (*os.File, error) {
 }
 
 func sendContainerProcessState(listenerPath string, state *specs.ContainerProcessState, file *os.File) error {
-	conn, err := net.Dial("unix", listenerPath)
+	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: listenerPath, Net: "unix"})
 	if err != nil {
 		return fmt.Errorf("failed to connect with seccomp agent specified in the seccomp profile: %w", err)
 	}
 	defer conn.Close()
 
-	socket, err := conn.(*net.UnixConn).File()
+	socket, err := conn.File()
 	if err != nil {
 		return fmt.Errorf("cannot get seccomp socket: %w", err)
 	}

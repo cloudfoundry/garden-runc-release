@@ -11,16 +11,15 @@ GIT_BRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 GIT_BRANCH_CLEAN := $(shell echo $(GIT_BRANCH) | sed -e "s/[^[:alnum:]]/-/g")
 RUNC_IMAGE := runc_dev$(if $(GIT_BRANCH_CLEAN),:$(GIT_BRANCH_CLEAN))
 PROJECT := github.com/opencontainers/runc
-BUILDTAGS := seccomp urfave_cli_no_docs libpathrs
+BUILDTAGS := seccomp libpathrs
 # Tags prefixed with - in RUNC_BUILDTAGS are removed from BUILDTAGS; others are added.
 RUNC_BUILDTAGS ?=
 BUILDTAGS_REMOVE := $(patsubst -%,%,$(filter -%,$(RUNC_BUILDTAGS)))
 BUILDTAGS_ADD    := $(filter-out -%,$(RUNC_BUILDTAGS))
 BUILDTAGS := $(filter-out $(BUILDTAGS_REMOVE),$(BUILDTAGS)) $(BUILDTAGS_ADD)
-# TODO: remove EXTRA_BUILDTAGS for runc 1.6.
+# TODO: remove EXTRA_BUILDTAGS check for runc 1.8.
 ifdef EXTRA_BUILDTAGS
-  $(warning EXTRA_BUILDTAGS is deprecated; use RUNC_BUILDTAGS instead)
-  BUILDTAGS += $(EXTRA_BUILDTAGS)
+  $(error EXTRA_BUILDTAGS has been removed; use RUNC_BUILDTAGS instead)
 endif
 
 COMMIT := $(shell git describe --dirty --long --always)
@@ -45,7 +44,7 @@ ifneq (,$(filter $(GOARCH),386 amd64 arm arm64 loong64 ppc64le riscv64 s390x))
 	endif
 endif
 GO_BUILD := $(GO) build $(TRIMPATH) $(GO_BUILDMODE) \
-	$(EXTRA_FLAGS) -tags "$(BUILDTAGS)" \
+	$(EXTRA_FLAGS) -tags "$(BUILDTAGS) urfave_cli_no_template godbus_no_tcp" \
 	-ldflags "$(LDFLAGS_COMMON) $(EXTRA_LDFLAGS)"
 
 GO_BUILDMODE_STATIC :=
@@ -61,7 +60,7 @@ ifneq (,$(filter $(GOARCH),arm64 amd64))
 endif
 # Enable static PIE binaries on supported platforms.
 GO_BUILD_STATIC := $(GO) build $(TRIMPATH) $(GO_BUILDMODE_STATIC) \
-	$(EXTRA_FLAGS) -tags "$(BUILDTAGS) netgo osusergo" \
+	$(EXTRA_FLAGS) -tags "$(BUILDTAGS) urfave_cli_no_template godbus_no_tcp netgo osusergo" \
 	-ldflags "$(LDFLAGS_COMMON) $(LDFLAGS_STATIC) $(EXTRA_LDFLAGS)"
 
 GPG_KEYID ?= cyphar@cyphar.com
@@ -91,7 +90,7 @@ TESTBINDIR := tests/cmd/_bin
 $(TESTBINDIR):
 	mkdir $(TESTBINDIR)
 
-TESTBINS := recvtty sd-helper seccompagent fs-idmap pidfd-kill remap-rootfs key_label
+TESTBINS := recvtty sd-helper seccompagent fs-idmap pidfd-kill remap-rootfs key_label check-config
 .PHONY: test-binaries $(TESTBINS)
 test-binaries: $(TESTBINS)
 $(TESTBINS): $(TESTBINDIR)
@@ -174,7 +173,7 @@ integration: runcimage
 
 .PHONY: localintegration
 localintegration: runc test-binaries
-	bats -t tests/integration$(TESTPATH)
+	bats -t --print-output-on-failure tests/integration$(TESTPATH)
 
 .PHONY: rootlessintegration
 rootlessintegration: runcimage
@@ -217,7 +216,7 @@ cfmt:
 shellcheck:
 	shellcheck tests/integration/*.bats tests/integration/*.sh \
 		tests/integration/*.bash tests/integration/lib/*.bash \
-		tests/*.sh man/*.sh script/*
+		tests/integration/bin/* tests/*.sh man/*.sh script/*
 	# TODO: add shellcheck for more sh files (contrib/completions/bash/runc).
 
 .PHONY: shfmt
@@ -248,6 +247,36 @@ verify-dependencies: vendor
 	@test -z "$$(git status --porcelain -- go.mod go.sum vendor/)" \
 		|| (echo -e "git status:\n $$(git status -- go.mod go.sum vendor/)\nerror: vendor/, go.mod and/or go.sum not up to date. Run \"make vendor\" to update"; exit 1) \
 		&& echo "all vendor files are up to date."
+
+# Check that nothing disables the linker's dead code elimination of
+# exported methods, which noticeably increases the binary size. This is
+# caused by calling reflect.Value.Method or reflect.Value.MethodByName
+# with a non-constant argument, including indirectly (e.g. text/template).
+# The check itself is verified using tests/dce-canary, which disables DCE.
+.PHONY: verify-dce
+verify-dce:
+	$(GO) build -o /dev/null -ldflags=-dumpdep ./tests/dce-canary 2>&1 \
+		| grep -q '<ReflectMethod>' \
+		|| { echo "error: verify-dce self-check failed (tests/dce-canary not detected)"; exit 1; }
+	set -o pipefail; $(GO_BUILD) -o /dev/null -ldflags=-dumpdep . 2>&1 \
+		| { ! grep -q '<ReflectMethod>' \
+		|| { echo "error: linker dead code elimination is disabled; use github.com/aarzilli/whydeadcode to find out why"; exit 1; }; }
+
+# Packages (and their subpackages) runc must not depend on (regex alternation):
+#  - crypto, golang.org/x/crypto: see #4916, #5612;
+#  - regexp: see #3460.
+FORBIDDEN_PKGS := crypto|golang[.]org/x/crypto|regexp
+
+# On failure, show which other packages import forbidden ones.
+.PHONY: verify-forbidden-pkgs
+verify-forbidden-pkgs:
+	@set -o pipefail; \
+	re='^(vendor/)?($(FORBIDDEN_PKGS))(/|$$)'; \
+	$(GO) list -tags "$(BUILDTAGS) urfave_cli_no_template godbus_no_tcp" -deps \
+		-f '{{$$p := .ImportPath}}{{range .Imports}}{{$$p}} {{.}}{{"\n"}}{{end}}' . \
+		| awk -v re="$$re" '$$1 !~ re && $$2 ~ re { print "  " $$1 " imports " $$2; n++ } \
+			END { if (n) { print "error: runc depends on forbidden packages (see above)"; exit 1 } }' \
+		&& echo "runc does not depend on forbidden packages."
 
 .PHONY: validate-keyring
 validate-keyring:

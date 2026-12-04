@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/opencontainers/runc/libcontainer/system"
 )
 
@@ -49,8 +51,7 @@ func (p *restoredProcess) wait() (*os.ProcessState, error) {
 	// maybe use --exec-cmd in criu
 	err := p.cmd.Wait()
 	if err != nil {
-		var exitErr *exec.ExitError
-		if !errors.As(err, &exitErr) {
+		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
 			return nil, err
 		}
 	}
@@ -95,8 +96,10 @@ func (p *nonChildProcess) pid() int {
 	return p.processPid
 }
 
+// terminate only kills the process: as we are not its parent, it is someone
+// else's to reap.
 func (p *nonChildProcess) terminate() error {
-	return errors.New("restored process cannot be terminated")
+	return p.signal(unix.SIGKILL)
 }
 
 func (p *nonChildProcess) wait() (*os.ProcessState, error) {

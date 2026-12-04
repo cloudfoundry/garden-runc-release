@@ -282,10 +282,7 @@ func finalizeRootfs(config *configs.Config) (err error) {
 	// All tmpfs mounts and /dev were previously mounted as rw
 	// by mountPropagate. Remount them read-only as requested.
 	for _, m := range config.Mounts {
-		if m.Flags&unix.MS_RDONLY != unix.MS_RDONLY {
-			continue
-		}
-		if m.Device == "tmpfs" || pathrs.LexicallyCleanPath(m.Destination) == "/dev" {
+		if m.IsReadonlyDeferred() {
 			if err := remountReadonly(m); err != nil {
 				return err
 			}
@@ -299,11 +296,6 @@ func finalizeRootfs(config *configs.Config) (err error) {
 		}
 	}
 
-	if config.Umask != nil {
-		unix.Umask(int(*config.Umask))
-	} else {
-		unix.Umask(0o022)
-	}
 	return nil
 }
 
@@ -401,11 +393,13 @@ func mountCgroupV1(m mountEntry, c *mountConfig) error {
 }
 
 func mountCgroupV2(m mountEntry, c *mountConfig) error {
-	err := utils.WithProcfdFile(m.dstFile, func(dstFd string) error {
-		return mountViaFds(m.Source, nil, m.Destination, dstFd, "cgroup2", uintptr(m.Flags), m.Data)
-	})
-	if err == nil || (!errors.Is(err, unix.EPERM) && !errors.Is(err, unix.EBUSY)) {
-		return err
+	if c.cgroupns {
+		err := utils.WithProcfdFile(m.dstFile, func(dstFd string) error {
+			return mountViaFds(m.Source, nil, m.Destination, dstFd, "cgroup2", uintptr(m.Flags), m.Data)
+		})
+		if err == nil || (!errors.Is(err, unix.EPERM) && !errors.Is(err, unix.EBUSY)) {
+			return err
+		}
 	}
 
 	// When we are in UserNS but CgroupNS is not unshared, we cannot mount
@@ -422,8 +416,14 @@ func mountCgroupV2(m mountEntry, c *mountConfig) error {
 		// rather than the whole /sys/fs/cgroup.
 		bindM.Source = c.cgroup2Path
 	}
+	if !c.cgroupns {
+		// With host cgroup namespace, bind-mount the existing cgroup2
+		// hierarchy instead of mounting a fresh cgroup2 instance, and detach
+		// it from host-side propagation.
+		bindM.PropagationFlags = append(bindM.PropagationFlags, unix.MS_PRIVATE)
+	}
 	// mountToRootfs() handles remounting for MS_RDONLY.
-	err = mountToRootfs(c, mountEntry{Mount: bindM})
+	err := mountToRootfs(c, mountEntry{Mount: bindM})
 	if c.rootlessCgroups && errors.Is(err, unix.ENOENT) {
 		// ENOENT (for `src = c.cgroup2Path`) happens when rootless runc is being executed
 		// outside the userns+mountns.
@@ -542,7 +542,7 @@ func statfsToMountFlags(st unix.Statfs_t) int {
 
 func (m *mountEntry) createOpenMountpoint(root *os.File) (Err error) {
 	rootfs := root.Name()
-	unsafePath := pathrs.LexicallyStripRoot(rootfs, m.Destination)
+	unsafePath := pathrs.LexicallyCleanPath("/" + m.Destination)
 	dstFile, err := pathrs.OpenInRoot(root, unsafePath, unix.O_PATH)
 	defer func() {
 		if dstFile != nil && Err != nil {
@@ -580,7 +580,7 @@ func (m *mountEntry) createOpenMountpoint(root *os.File) (Err error) {
 			dstIsFile = !fi.IsDir()
 		}
 		if dstIsFile {
-			dstFile, err = pathrs.CreateInRoot(root, unsafePath, unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW, 0o644)
+			dstFile, err = pathrs.CreateInRoot(root, unsafePath, 0o644)
 		} else {
 			dstFile, err = pathrs.MkdirAllInRoot(root, unsafePath, 0o755)
 		}
@@ -629,11 +629,8 @@ func mountToRootfs(c *mountConfig, m mountEntry) error {
 		// TODO: This won't be necessary once we switch to libpathrs and we can
 		//       stop all of these symlink-exchange attacks.
 		rootfs := c.root.Name()
-		dest := filepath.Clean(m.Destination)
-		if !pathrs.IsLexicallyInRoot(rootfs, dest) {
-			// Do not use securejoin as it resolves symlinks.
-			dest = filepath.Join(rootfs, dest)
-		}
+		// Do not use securejoin as it resolves symlinks.
+		dest := filepath.Join(rootfs, m.Destination)
 		if err := checkProcMount(rootfs, dest, m); err != nil {
 			return err
 		}
@@ -644,7 +641,7 @@ func mountToRootfs(c *mountConfig, m mountEntry) error {
 		} else if !fi.IsDir() {
 			return fmt.Errorf("filesystem %q must be mounted on ordinary directory", m.Device)
 		}
-		dstFile, err := pathrs.MkdirAllInRoot(c.root, dest, 0o755)
+		dstFile, err := pathrs.MkdirAllInRoot(c.root, m.Destination, 0o755)
 		if err != nil {
 			return err
 		}
@@ -741,7 +738,8 @@ func mountToRootfs(c *mountConfig, m mountEntry) error {
 				logrus.Debugf(
 					"working around failure to set vfs flags on bind-mount %s: srcFlags=%s flagsSet=%s flagsClr=%s: %v",
 					m.Destination, stringifyMountFlags(srcFlags),
-					stringifyMountFlags(m.Flags), stringifyMountFlags(m.ClearedFlags), mountErr)
+					stringifyMountFlags(m.Flags), stringifyMountFlags(m.ClearedFlags), mountErr,
+				)
 
 				// If the user explicitly request one of the locked flags *not*
 				// be set, we need to return an error to avoid producing mounts
@@ -1166,7 +1164,7 @@ func pivotRoot(root *os.File) error {
 	// with pivot_root this allows us to pivot without creating directories in
 	// the rootfs. Shout-outs to the LXC developers for giving us this idea.
 
-	oldroot, err := linux.Open("/", unix.O_DIRECTORY|unix.O_RDONLY|unix.O_PATH, 0)
+	oldroot, err := linux.Open("/", unix.O_DIRECTORY|unix.O_RDONLY|unix.O_PATH|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return err
 	}
@@ -1511,7 +1509,7 @@ func (m *mountEntry) mountPropagate(rootFd *os.File, mountLabel string) error {
 	// operations on it. We need to set up files in "/dev", and other tmpfs
 	// mounts may need to be chmod-ed after mounting. These mounts will be
 	// remounted ro later in finalizeRootfs(), if necessary.
-	if m.Device == "tmpfs" || pathrs.LexicallyCleanPath(m.Destination) == "/dev" {
+	if m.IsReadonlyDeferred() {
 		flags &= ^unix.MS_RDONLY
 	}
 

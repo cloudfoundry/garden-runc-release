@@ -4,7 +4,144 @@ This file documents all notable changes made to this project since runc 1.0.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased 1.5.z]
+## [Unreleased]
+
+## [1.6.0] - 2026-11-27
+
+> All's well that ends well.
+
+> [!NOTE]
+> runc v1.6.0 includes all of the patches backported to runc v1.5.3.
+
+### Security ###
+
+This release includes github.com/moby/sys/user v0.5.1, which fixes the
+following medium-severity security issue:
+
+- [CVE-2026-135844][] allowed unbounded reads when parsing user and group
+  files. In runc, a malicious image with a huge `/etc/passwd` could make
+  `runc init` consume excessive memory and CPU while looking up the user's
+  home directory (which is done when `HOME` is not set in the process
+  environment). (#5631)
+
+[CVE-2026-135844]: https://github.com/moby/sys/security/advisories/GHSA-ffh6-8jcg-cjmw
+
+### Added ###
+- `THREAT_MODEL.md` describes what runc does and does not consider a security
+  vulnerability, to help security researchers and automated scanners. It is
+  linked from `SECURITY.md`. (#5361, #5566)
+
+### Fixed ###
+- When the container does not have its own cgroup namespace, runc no longer
+  mounts a new cgroup v2 filesystem instance for `/sys/fs/cgroup`, as doing so
+  could change host cgroupfs mount options such as `nsdelegate`. Instead, the
+  existing cgroup v2 hierarchy is bind mounted. (#5258, #5267)
+- Fixed a buffer overflow in runc init when more than 5 user namespace ID
+  mappings are set using `newuidmap`/`newgidmap` (as it happens with rootless
+  runc), which resulted in a `failed to execv: Bad address` error. Up to 340
+  mappings (the kernel limit) are now supported. (#5507)
+- The bash completion is now in sync with runc commands and options, and
+  a CI test ensures it stays that way. (#5299, #5568)
+- The `--pidfd-socket` option is now documented in `runc-create(8)`,
+  `runc-exec(8)` and `runc-run(8)` man pages. (#5568)
+
+### Changed ###
+- Switched to opencontainers/cgroups v0.1.2, which no longer depends on
+  cilium/ebpf and, indirectly, crypto packages. The new version also fixes
+  CPU quota overflow and `cpu.max` rounding in the systemd driver, and adds
+  support for zswap unified resources. (#5612, #5623)
+- Updated dependencies: golang.org/x/sys to v0.50.0, golang.org/x/net to
+  v0.63.0. (#5618, #5632)
+
+## [1.6.0-rc.2] - 2026-11-12
+
+> To celebrate the fact that we've seen the back of another black day.
+
+> [!NOTE]
+> runc v1.6.0-rc.2 includes all of the patches backported to runc v1.5.3.
+
+### Security ###
+
+This release includes a fix for the following high-severity security issue:
+
+- [CVE-2026-119101][] allowed a malicious image, using crafted symlinks in
+  its rootfs, to confuse the way runc names external mounts for CRIU, and so
+  make `runc restore` bind-mount an arbitrary host directory into the restored
+  container, read-write. Only users who both checkpoint and later restore
+  containers running untrusted images are affected (checkpoint/restore
+  requires root, so rootless runc is not affected). The same issue was found
+  in crun ([CVE-2026-115520][]); CRIU itself is fixed in [CVE-2026-119614][].
+
+  In addition, `runc restore` no longer makes read-only bind mounts writable,
+  even temporarily, while preparing the container mounts.
+
+[CVE-2026-119101]: https://github.com/opencontainers/runc/security/advisories/GHSA-g2c3-j8g3-7gpw
+[CVE-2026-115520]: https://github.com/containers/crun/security/advisories/GHSA-2mxx-58qc-p466
+[CVE-2026-119614]: https://github.com/checkpoint-restore/criu/security/advisories/GHSA-7ww7-53q2-wrwx
+
+### Breaking ###
+- A mount destination prefixed with the container rootfs path is no longer
+  treated specially (previously, the prefix was stripped). As the runtime spec
+  says, the destination is a path inside the container, and it is now used
+  as such. (#5556)
+
+### Added ###
+- New `--cgroup-manager` global option, to select the cgroup manager
+  (`cgroupfs` or `systemd`). This is compatible with crun. (#5570)
+- docs/spec-conformance.md now documents the known deviations from the
+  runtime spec. (#1846, #5528)
+
+### Deprecated ###
+- `libcontainer.Stats.Interfaces` and `types.Stats.NetworkInterfaces` (shown
+  as `network_interfaces` in `runc events --stats` output) are deprecated, as
+  they are always empty since the removal of veth network strategy in runc
+  1.0.0-rc6. (#5523)
+- The `--systemd-cgroup` global option is deprecated in favor of
+  `--cgroup-manager=systemd`. It still works, and there are no plans to
+  remove it. (#5570)
+
+### Changed ###
+- A container configuration which uses `--no-pivot` or sets
+  `linux.rootfsPropagation`, but does not have its own mount namespace, is now
+  refused. Previously, `--no-pivot` resulted in host's `/proc` and `/sys` being
+  unmounted, and `rootfsPropagation` changed the propagation of host mounts.
+  (#5535)
+- Using `/` as container rootfs is now refused. Previously, it failed with a
+  mount namespace, and without one, container mounts (such as `/proc`) were
+  mounted on top of the host ones. (#5535)
+- Mount errors now quote the source, destination and mount data, so that
+  control characters in them can not hide or garble the error message.
+  (#5320, #5560)
+- The log file (`--log`) is no longer opened with `O_SYNC`, which made every
+  log write wait for the data to reach the disk. (#5547)
+- runc no longer prints CRIU requests and responses in debug logs (CRIU logs
+  what it does in its own log files anyway). Together with not linking in the
+  DNS resolver and godbus/dbus TCP transports (the new `godbus_no_tcp` build
+  tag), this makes the runc binary about 200 KB smaller. (#5515, #5516, #5546)
+- The bash completion file no longer has a shebang line, as it is sourced,
+  not executed. (#5526)
+- Updated dependencies: checkpoint-restore/go-criu to v8.5.0,
+  moby/sys/mountinfo to v0.7.3, moby/sys/user to v0.5.0, golang.org/x/net to
+  v0.62.0, and golang.org/x/sys to v0.49.0. (#5553, #5555, #5562, #5578,
+  #5603, #5604, #5607)
+
+### Fixed ###
+- runc now errors out when seccomp `defaultErrnoRet` or `errnoRet` is set for
+  an action which does not support it (i.e. anything other than
+  `SCMP_ACT_ERRNO` and `SCMP_ACT_TRACE`), as required by the runtime spec.
+  Previously, such values were silently ignored. (#5550, #5564)
+- runc no longer hangs if `runc init` is partially killed (for example, by a
+  seccomp `SCMP_ACT_KILL` rule hitting its main thread). (#5087, #5431)
+- `runc run` and `runc exec` run as a background job of a shell no longer
+  occasionally busy-loop when reading from the terminal; instead, they are
+  stopped by `SIGTTIN`, as expected, and can be resumed with `fg`.
+  (#1430, #5525)
+- A network device name (`linux.netDevices`) of 16 bytes is now rejected
+  during validation. Previously, runc failed later, after the host interface
+  was already set down, leaving it down. (#5606)
+- Some file descriptors opened by runc were not marked close-on-exec, and so
+  could leak into the container processes (notably, an inotify fd used for
+  OOM notifications leaked into every `runc exec` process). (#5480)
 
 ## [1.5.3] - 2026-11-12
 
@@ -44,6 +181,160 @@ This release includes a fix for the following high-severity security issue:
 - Updated github.com/moby/sys/capability to v0.5.0. (#5598, #5600)
 - Various CI improvements. (#5481, #5482, #5488, #5574, #5586, #5590, #5609,
   #5615)
+
+## [1.4.4] - 2026-11-12
+
+> Never again is what you swore the time before.
+
+### Security ###
+
+This release includes a fix for the following high-severity security issue:
+
+- [CVE-2026-119101][] allowed a malicious image, using crafted symlinks in
+  its rootfs, to confuse the way runc names external mounts for CRIU, and so
+  make `runc restore` bind-mount an arbitrary host directory into the restored
+  container, read-write. Only users who both checkpoint and later restore
+  containers running untrusted images are affected (checkpoint/restore
+  requires root, so rootless runc is not affected). The same issue was found
+  in crun ([CVE-2026-115520][]); CRIU itself is fixed in [CVE-2026-119614][].
+
+  In addition, `runc restore` no longer makes read-only bind mounts writable,
+  even temporarily, while preparing the container mounts.
+
+[CVE-2026-119101]: https://github.com/opencontainers/runc/security/advisories/GHSA-g2c3-j8g3-7gpw
+[CVE-2026-115520]: https://github.com/containers/crun/security/advisories/GHSA-2mxx-58qc-p466
+[CVE-2026-119614]: https://github.com/checkpoint-restore/criu/security/advisories/GHSA-7ww7-53q2-wrwx
+
+### Added ###
+- `runc version` and `runc features` now provide version information about
+  libpathrs when runc is built with the `libpathrs` build tag. (#5291, #5328)
+
+### Changed ###
+- For users making use of the `libpathrs` build tag, runc now depends on
+  [libpathrs v0.2.5] or later, and attempting to build with older versions will
+  cause compilation errors. (#5291, #5333)
+- Switched to opencontainers/cgroups v0.1.0, which no longer uses the
+  high-level cilium/ebpf API to manage cgroup v2 device rules. As a result,
+  the runc binary shrunk by about 1 MiB (7.5%) on amd64. (#5403, #5583)
+- Updated builds to Go 1.26. (#5413, #5583)
+- Updated github.com/moby/sys/capability to v0.5.0. (#5598, #5599)
+- Various CI improvements. (#5383, #5395, #5401, #5408, #5279, #5613)
+
+[libpathrs v0.2.5]: https://github.com/cyphar/libpathrs/releases/tag/v0.2.5
+
+### Fixed ###
+- Worked around a Linux kernel bug (present since kernel v6.17, fixed in v7.2)
+  which caused the kernel to write past the end of the structure
+  provided by userspace (runc). This resulted in memory corruption inside runc
+  (manifesting as random crashes) when configuring device rules on cgroup v2
+  systems. (#5403, #5583)
+- `runc exec --cgroup` (and the equivalent libcontainer `Process.SubCgroupPaths`
+  API) no longer accepts a sub-cgroup path that escapes the container's cgroup
+  into a sibling cgroup sharing the same name prefix. Note that using
+  `--cgroup` requires the same privileges as running `runc exec` itself, so
+  this is a correctness rather than a security fix. (#5403, #5583)
+- Fixed a missing `O_CLOEXEC` when opening the cgroup v2 directory to set up
+  device rules. (#5403, #5583)
+- Running a container which does not have its own mount namespace no longer
+  changes the propagation of host's `/` and of the parent mount of the
+  container rootfs (they were made private or slave). (#5537, #5582)
+- Since runc 1.3.0, the `org.opencontainers.runc.version` annotation included
+  in `runc features` contained an extraneous `\n`, possibly causing issues with
+  tools that parse the output. It is now properly stripped. (#5329, #5330,
+  #5331, #5335, #5336)
+- On Ubuntu Focal (20.04), the `maskPaths` optimisation added in runc 1.4.3
+  failed, as mounting `tmpfs` with the `nr_inodes=1` option is rejected there
+  due to a downstream kernel patch. We now fall back to `nr_inodes=2` if the
+  operation fails. (#5348, #5353, #5356, #5358, #5360)
+
+## [1.3.7] - 2026-11-12
+
+> Your optimistic eyes seem like paradise to someone like me.
+
+### Security ###
+
+This release includes a fix for the following high-severity security issue:
+
+- [CVE-2026-119101][] allowed a malicious image, using crafted symlinks in
+  its rootfs, to confuse the way runc names external mounts for CRIU, and so
+  make `runc restore` bind-mount an arbitrary host directory into the restored
+  container, read-write. Only users who both checkpoint and later restore
+  containers running untrusted images are affected (checkpoint/restore
+  requires root, so rootless runc is not affected). The same issue was found
+  in crun ([CVE-2026-115520][]); CRIU itself is fixed in [CVE-2026-119614][].
+
+  In addition, `runc restore` no longer makes read-only bind mounts writable,
+  even temporarily, while preparing the container mounts.
+
+[CVE-2026-119101]: https://github.com/opencontainers/runc/security/advisories/GHSA-g2c3-j8g3-7gpw
+[CVE-2026-115520]: https://github.com/containers/crun/security/advisories/GHSA-2mxx-58qc-p466
+[CVE-2026-119614]: https://github.com/checkpoint-restore/criu/security/advisories/GHSA-7ww7-53q2-wrwx
+
+### Fixed ###
+- The `org.opencontainers.runc.version` annotation reported by `runc features`
+  no longer contains a trailing newline (a regression in runc 1.3.0), and now
+  includes `EXTRA_VERSION`. (#5329, #5331, #5335, #5337)
+
+### Changed ###
+- Updated builds to Go 1.26. (#5413, #5409)
+- Various CI fixes. (#5339, #5401, #5427, #5279, #5409)
+
+## [1.6.0-rc.1] - 2026-10-06
+
+> Lo bueno, si breve, dos veces bueno.
+
+> [!NOTE]
+> runc v1.6.0-rc.1 includes all of the patches backported to runc v1.5.2.
+
+### libcontainer API ###
+- `configs.ToCPUSet` now returns a `unix.CPUSetDynamic` instead of a
+  `*unix.CPUSet`, and the `Initial`/`Final` fields of `configs.CPUAffinity` and
+  the `Nodes` field of `configs.LinuxMemoryPolicy` have changed type
+  accordingly. This lifts the previous 1024 CPUs/nodes limit. (#5343)
+- The deprecated `libcontainer/devices` package has been removed. Use
+  `github.com/moby/sys/devices` instead. (#5142, #5223, #5495)
+- The deprecated `RecvFile`, `SendFile`, and `SendRawFd` functions have been
+  removed from `libcontainer/utils`. (#5227, #5231, #5495)
+
+### Removed ###
+- The deprecated `EXTRA_BUILDTAGS` make variable has been removed, and setting
+  it is now an error. Use `RUNC_BUILDTAGS` instead. (#5171, #5198, #5511)
+
+### Fixed ###
+- The poststart hooks are now executed after starting the user-specified
+  process, fixing a runtime-spec conformance issue. (#4347, #5186)
+- `process.user.umask` is now honored for a container which does not have its
+  own mount namespace. Previously it was silently ignored, and not even the
+  default umask of 022 was set. (#5479)
+- When an AppArmor profile is not loaded, runc now says so explicitly and
+  names the profile, instead of returning a confusing `no such file or
+  directory` error about a procfs file. (#5438, #5441)
+
+### Changed ###
+- runc now requires Go 1.26+ to build. (#5413)
+- The runc binary is now built with the `urfave_cli_no_template` build tag,
+  which, together with removing the reflect-based logging of CRIU options,
+  re-enables the linker's dead code elimination of exported methods. As a
+  result, the runc binary shrunk by about 2 MB (15%) on amd64. (#5486, #5506)
+- The `cpuAffinity` and NUMA `memoryPolicy` settings are no longer limited
+  to 1024 CPUs/nodes, as runc now uses a dynamically-sized CPU mask. (#5343)
+- A container configuration which asks for a read-only rootfs
+  (`root.readonly`), a read-only tmpfs mount, or a read-only `/dev`, but does
+  not have its own mount namespace, is now refused. Previously such a
+  container was silently started with those filesystems left writable, since
+  making them read-only requires a remount, which is only possible in a
+  private mount namespace. This is consistent with how `maskedPaths` and
+  `readonlyPaths`, which have the same requirement, were already treated.
+  (#5371, #5479)
+- Switched from urfave/cli v1 (which is in maintenance mode) to v3. The
+  command-line syntax is intended to remain the same, but the help output
+  looks different. Please report any regressions in command-line parsing.
+  The `urfave_cli_no_docs` build tag is no longer used. (#5184)
+- `runc start` now waits for the container's init process using poll(2) and
+  pidfd (where available), instead of a goroutine with a 100ms polling
+  timeout. (#5251, #5271)
+- runc no longer sets up a signal forwarder for detached containers, as
+  there is nothing to forward the signals to. (#4661)
 
 ## [1.5.2] - 2026-09-25
 
@@ -177,6 +468,71 @@ This release includes a fix for the following low-severity security issue:
   superblocks that need to be reaped when containers die (in particular,
   Kubernetes applies masks to per-CPU sysfs directories which get expensive
   quickly). (#5275, #5280)
+
+## [1.4.3] - 2026-06-13
+
+> The best way to irritate him is to feed his grandmother to the Ravenous
+> Bugblatter Beast of Traal.
+
+### Security ###
+
+This release includes a fix for the following low-severity security issue:
+
+- [CVE-2026-41579][] allowed a malicious image with a `/dev` symlink to have
+  limited write access to the host filesystem in ways that our analysis
+  indicates was too limited to be problematic in practice. This bug was very
+  similar to those fixed in [CVE-2025-31133][], [CVE-2025-52565][],
+  [CVE-2025-31133][] and was simply missed at the time when we hardened the
+  rootfs preparation code. We have conducted a deeper audit and not found any
+  other problematic cases.
+
+[CVE-2026-41579]: https://github.com/opencontainers/runc/security/advisories/GHSA-xjvp-4fhw-gc47
+
+### Fixed ###
+- Various integration test improvements. (#5222, #5237, #5226, #5229, #5239,
+  #5249, #5269, #5287, #5295, #5304)
+
+### Changed ###
+- When masking directories with `maskPaths`, runc will now reuse a single
+  `tmpfs` instance (which is not writable) to reduce the number `tmpfs`
+  superblocks that need to be reaped when containers die (in particular,
+  Kubernetes applies masks to per-CPU sysfs directories which get expensive
+  quickly). (#5275, #5281)
+
+## [1.3.6] - 2026-06-13
+
+> On no account should you allow a Vogon to read poetry at you.
+
+### Security ###
+
+This release includes a fix for the following low-severity security issue:
+
+- [CVE-2026-41579][] allowed a malicious image with a `/dev` symlink to have
+  limited write access to the host filesystem in ways that our analysis
+  indicates was too limited to be problematic in practice. This bug was very
+  similar to those fixed in [CVE-2025-31133][], [CVE-2025-52565][],
+  [CVE-2025-31133][] and was simply missed at the time when we hardened the
+  rootfs preparation code. We have conducted a deeper audit and not found any
+  other problematic cases.
+
+  This patchset required backports for #5190 and #5285, which were primarily
+  code reorganisations that were already backported to runc 1.4 and 1.5.
+
+[CVE-2026-41579]: https://github.com/opencontainers/runc/security/advisories/GHSA-xjvp-4fhw-gc47
+
+### Fixed ###
+- A regression in runc v1.3.0 which can result in a stuck `runc exec` or
+  `runc run` when the container process runs for a short time. (#5208,
+  #5210, #5215)
+- Various integration test improvements. (#5159, #5188, #5226, #5228, #5239,
+  #5253, #5269, #5288)
+
+### Changed ###
+- When masking directories with `maskPaths`, runc will now reuse a single
+  `tmpfs` instance (which is not writable) to reduce the number `tmpfs`
+  superblocks that need to be reaped when containers die (in particular,
+  Kubernetes applies masks to per-CPU sysfs directories which get expensive
+  quickly). (#5275, #5281)
 
 ## [1.5.0-rc.2] - 2026-04-02
 
@@ -396,6 +752,22 @@ This release includes a fix for the following low-severity security issue:
   and thus useful when debugging issues. (#5040, #4951, #4928)
 
 [CVE-2025-52881]: https://github.com/opencontainers/runc/security/advisories/GHSA-cgrx-mc8f-2prm
+
+## [1.3.5] - 2026-03-17
+
+> Lo viejo funciona!
+
+### Fixed
+ * Recursive atime-related mount flags (rrelatime et al.) are now applied
+   properly. (#5115, #5098)
+ * PR #4757 caused a regression that resulted in spurious
+   `cannot start a container that has stopped` errors when
+   running `runc create` and has thus been reverted. (#5158,
+   #5153, #5151, #4645, #4757)
+
+### Changed
+ * Updated builds to Go 1.25, libseccomp v2.6.0. (#5111, #5053)
+ * Minor signing keyring updates. (#5146, #5139, #5144, #5148)
 
 ## [1.3.4] - 2025-11-27
 
@@ -1841,6 +2213,8 @@ implementation (libcontainer) is *not* covered by this policy.
    cgroups at all during `runc update`). (#2994)
 
 <!-- minor releases -->
+[Unreleased]: https://github.com/opencontainers/runc/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/opencontainers/runc/compare/v1.6.0-rc.2...v1.6.0
 [1.5.0]: https://github.com/opencontainers/runc/compare/v1.5.0-rc.3...v1.5.0
 [1.4.0]: https://github.com/opencontainers/runc/compare/v1.4.0-rc.3...v1.4.0
 [1.3.0]: https://github.com/opencontainers/runc/compare/v1.3.0-rc.2...v1.3.0
@@ -1889,7 +2263,10 @@ implementation (libcontainer) is *not* covered by this policy.
 [1.2.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.1.0...v1.2.0-rc.1
 
 <!-- 1.3.z patch releases -->
-[Unreleased 1.3.z]: https://github.com/opencontainers/runc/compare/v1.3.4...release-1.3
+[Unreleased 1.3.z]: https://github.com/opencontainers/runc/compare/v1.3.7...release-1.3
+[1.3.7]: https://github.com/opencontainers/runc/compare/v1.3.6...v1.3.7
+[1.3.6]: https://github.com/opencontainers/runc/compare/v1.3.5...v1.3.6
+[1.3.5]: https://github.com/opencontainers/runc/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/opencontainers/runc/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/opencontainers/runc/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/opencontainers/runc/compare/v1.3.1...v1.3.2
@@ -1899,7 +2276,9 @@ implementation (libcontainer) is *not* covered by this policy.
 [1.3.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.2.0...v1.3.0-rc.1
 
 <!-- 1.4.z patch releases -->
-[Unreleased 1.4.z]: https://github.com/opencontainers/runc/compare/v1.4.2...release-1.4
+[Unreleased 1.4.z]: https://github.com/opencontainers/runc/compare/v1.4.4...release-1.4
+[1.4.4]: https://github.com/opencontainers/runc/compare/v1.4.3...v1.4.4
+[1.4.3]: https://github.com/opencontainers/runc/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/opencontainers/runc/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/opencontainers/runc/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/opencontainers/runc/compare/v1.4.0-rc.3...v1.4.0
@@ -1916,3 +2295,7 @@ implementation (libcontainer) is *not* covered by this policy.
 [1.5.0-rc.3]: https://github.com/opencontainers/runc/compare/v1.5.0-rc.2...v1.5.0-rc.3
 [1.5.0-rc.2]: https://github.com/opencontainers/runc/compare/v1.5.0-rc.1...v1.5.0-rc.2
 [1.5.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.4.0...v1.5.0-rc.1
+
+<!-- 1.6.z patch releases -->
+[1.6.0-rc.2]: https://github.com/opencontainers/runc/compare/v1.6.0-rc.1...v1.6.0-rc.2
+[1.6.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.5.0...v1.6.0-rc.1

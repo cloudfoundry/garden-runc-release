@@ -21,19 +21,21 @@ type check func(config *configs.Config) error
 func Validate(config *configs.Config) error {
 	checks := []check{
 		cgroupsCheck,
-		rootfs,
-		network,
-		netdevices,
-		uts,
-		security,
-		namespaces,
-		sysctl,
 		intelrdtCheck,
-		rootlessEUIDCheck,
-		mountsStrict,
-		scheduler,
 		ioPriority,
 		memoryPolicy,
+		mountns,
+		mountsStrict,
+		namespaces,
+		netdevices,
+		network,
+		rootfs,
+		rootlessEUIDCheck,
+		scheduler,
+		seccompCheck,
+		selinuxCheck,
+		sysctl,
+		uts,
 	}
 	for _, c := range checks {
 		if err := c(config); err != nil {
@@ -68,12 +70,20 @@ func rootfs(config *configs.Config) error {
 	if filepath.Clean(config.Rootfs) != cleaned {
 		return errors.New("invalid rootfs: not an absolute path, or a symlink")
 	}
+	// Host's / can't be used as the container rootfs. With a private mount
+	// namespace, pivot_root (or MS_MOVE with no-pivot) fails. Without it,
+	// container mounts (such as proc, dev etc.) are mounted on top of the
+	// host ones.
+	if cleaned == "/" {
+		return errors.New("invalid rootfs: / is not allowed")
+	}
 	return nil
 }
 
 // https://elixir.bootlin.com/linux/v6.12/source/net/core/dev.c#L1066
 func devValidName(name string) bool {
-	if len(name) == 0 || len(name) > unix.IFNAMSIZ {
+	// IFNAMSIZ includes the terminating NUL byte.
+	if len(name) == 0 || len(name) >= unix.IFNAMSIZ {
 		return false
 	}
 	if name == "." || name == ".." {
@@ -127,12 +137,41 @@ func uts(config *configs.Config) error {
 	return nil
 }
 
-func security(config *configs.Config) error {
-	// restrict sys without mount namespace
-	if (len(config.MaskPaths) > 0 || len(config.ReadonlyPaths) > 0) &&
-		!config.Namespaces.Contains(configs.NEWNS) {
+// mountns checks the configuration which requires a private mount namespace
+// (since otherwise it would affect the host).
+func mountns(config *configs.Config) error {
+	if config.Namespaces.Contains(configs.NEWNS) {
+		return nil
+	}
+	// Restricting sys entries is done by mounting over them.
+	if len(config.MaskPaths) > 0 || len(config.ReadonlyPaths) > 0 {
 		return errors.New("unable to restrict sys entries without a private MNT namespace")
 	}
+	// A read-only rootfs is implemented by remounting / read-only.
+	if config.Readonlyfs {
+		return errors.New("unable to make rootfs read-only without a private MNT namespace")
+	}
+	// Same for mounts which can only be made read-only by a remount.
+	for _, m := range config.Mounts {
+		if m.IsReadonlyDeferred() {
+			return fmt.Errorf("unable to make %s read-only without a private MNT namespace", m.Destination)
+		}
+	}
+	// Without pivot_root, the container rootfs is moved on top of /
+	// (and host's procfs and sysfs mounts are unmounted).
+	if config.NoPivotRoot {
+		return errors.New("unable to use no-pivot without a private MNT namespace")
+	}
+	// Rootfs propagation is applied to / and to the parent mount of
+	// the container rootfs.
+	if config.RootPropagation != 0 {
+		return errors.New("unable to set rootfs propagation without a private MNT namespace")
+	}
+
+	return nil
+}
+
+func selinuxCheck(config *configs.Config) error {
 	if config.ProcessLabel != "" && !selinux.GetEnabled() {
 		return errors.New("selinux label is specified in config, but selinux is disabled or not supported")
 	}
@@ -306,22 +345,22 @@ func sysctl(config *configs.Config) error {
 }
 
 func intelrdtCheck(config *configs.Config) error {
-	if config.IntelRdt != nil {
-		if !intelRdt.isEnabled() {
-			return fmt.Errorf("intelRdt is specified in config, but Intel RDT is not enabled")
-		}
+	if config.IntelRdt == nil {
+		return nil
+	}
+	if !intelRdtIsEnabled() {
+		return fmt.Errorf("intelRdt is specified in config, but Intel RDT is not enabled")
+	}
 
-		switch clos := config.IntelRdt.ClosID; {
-		case clos == ".", clos == "..", len(clos) > 1 && strings.Contains(clos, "/"):
-			return fmt.Errorf("invalid intelRdt.ClosID %q", clos)
-		}
-
-		if !intelRdt.isCATEnabled() && config.IntelRdt.L3CacheSchema != "" {
-			return errors.New("intelRdt.l3CacheSchema is specified in config, but Intel RDT/CAT is not enabled")
-		}
-		if !intelRdt.isMBAEnabled() && config.IntelRdt.MemBwSchema != "" {
-			return errors.New("intelRdt.memBwSchema is specified in config, but Intel RDT/MBA is not enabled")
-		}
+	switch clos := config.IntelRdt.ClosID; {
+	case clos == ".", clos == "..", len(clos) > 1 && strings.Contains(clos, "/"):
+		return fmt.Errorf("invalid intelRdt.ClosID %q", clos)
+	}
+	if !intelRdtIsCATEnabled() && config.IntelRdt.L3CacheSchema != "" {
+		return errors.New("intelRdt.l3CacheSchema is specified in config, but Intel RDT/CAT is not enabled")
+	}
+	if !intelRdtIsMBAEnabled() && config.IntelRdt.MemBwSchema != "" {
+		return errors.New("intelRdt.memBwSchema is specified in config, but Intel RDT/MBA is not enabled")
 	}
 
 	return nil
@@ -491,18 +530,39 @@ func memoryPolicy(config *configs.Config) error {
 	}
 	switch mpol.Mode {
 	case unix.MPOL_DEFAULT, unix.MPOL_LOCAL:
-		if mpol.Nodes != nil && mpol.Nodes.Count() != 0 {
+		if mpol.Nodes.Count() != 0 {
 			return fmt.Errorf("memory policy mode requires 0 nodes but got %d", mpol.Nodes.Count())
 		}
 	case unix.MPOL_BIND, unix.MPOL_INTERLEAVE,
 		unix.MPOL_PREFERRED_MANY, unix.MPOL_WEIGHTED_INTERLEAVE:
-		if mpol.Nodes == nil || mpol.Nodes.Count() == 0 {
+		if mpol.Nodes.Count() == 0 {
 			return fmt.Errorf("memory policy mode requires at least one node but got 0")
 		}
 	case unix.MPOL_PREFERRED:
 		// Zero or more nodes are allowed by the kernel.
 	default:
 		return fmt.Errorf("invalid memory policy mode: %d", mpol.Mode)
+	}
+	return nil
+}
+
+func seccompCheck(config *configs.Config) error {
+	sc := config.Seccomp
+	if sc == nil {
+		return nil
+	}
+	// The runtime spec requires an error if errnoRet
+	// is set for an action that does not support it.
+	supportsErrno := func(a configs.Action) bool {
+		return a == configs.Errno || a == configs.Trace
+	}
+	if sc.DefaultErrnoRet != nil && !supportsErrno(sc.DefaultAction) {
+		return errors.New("seccomp: defaultErrnoRet is only supported for SCMP_ACT_ERRNO and SCMP_ACT_TRACE actions")
+	}
+	for _, call := range sc.Syscalls {
+		if call != nil && call.ErrnoRet != nil && !supportsErrno(call.Action) {
+			return fmt.Errorf("seccomp: syscall %q: errnoRet is only supported for SCMP_ACT_ERRNO and SCMP_ACT_TRACE actions", call.Name)
+		}
 	}
 	return nil
 }

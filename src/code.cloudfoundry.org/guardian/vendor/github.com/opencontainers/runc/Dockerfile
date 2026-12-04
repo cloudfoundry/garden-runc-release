@@ -53,10 +53,9 @@ RUN useradd -u1000 -m -d/home/rootless -s/bin/bash rootless
 # install bats
 ARG BATS_VERSION
 RUN cd /tmp \
-    && git clone https://github.com/bats-core/bats-core.git \
+    && git clone --depth 1 --branch "${BATS_VERSION}" https://github.com/bats-core/bats-core.git \
     && cd bats-core \
-    && git reset --hard "${BATS_VERSION}" \
-    && ./install.sh /usr/local \
+    && ./install.sh /usr \
     && rm -rf /tmp/bats-core
 
 ARG RELEASE_ARCHES="386 amd64 arm64 armel armhf ppc64le riscv64 s390x"
@@ -76,13 +75,18 @@ RUN mkdir -p $DYLIB_DIR \
     && /tmp/script/build-libpathrs.sh "$LIBPATHRS_VERSION" $DYLIB_DIR $RELEASE_ARCHES
 ENV LIBPATHRS_VERSION=$LIBPATHRS_VERSION
 
-ENV LD_LIBRARY_PATH=$DYLIB_DIR/lib
+# Use ldconfig rather than LD_LIBRARY_PATH, since runc init does not inherit
+# the environment.
+RUN echo "$DYLIB_DIR/lib" > /etc/ld.so.conf.d/runc-dylibs.conf && ldconfig
 ENV PKG_CONFIG_PATH=$DYLIB_DIR/lib/pkgconfig
 
 # Prevent the "fatal: detected dubious ownership in repository" git complain during build.
 RUN git config --global --add safe.directory /go/src/github.com/opencontainers/runc
 
 WORKDIR /go/src/github.com/opencontainers/runc
+
+# Allow "unsafe" integration tests in a container.
+ENV RUNC_ALLOW_UNSAFE_TESTS=yes
 
 # Fixup for cgroup v2.
 COPY script/prepare-cgroup-v2.sh /

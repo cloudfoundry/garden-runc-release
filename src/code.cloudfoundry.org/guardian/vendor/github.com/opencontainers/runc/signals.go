@@ -5,26 +5,20 @@ import (
 	"os/signal"
 
 	"github.com/opencontainers/runc/libcontainer"
-	"github.com/opencontainers/runc/libcontainer/system"
 	"github.com/opencontainers/runc/libcontainer/utils"
 
 	"github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 )
 
-const signalBufferSize = 2048
+const (
+	signalBufferSize = 2048
+	maxSignal        = 64 // Max signal number (_NSIG - 1 in the kernel).
+)
 
 // newSignalHandler returns a signal handler for processing SIGCHLD and SIGWINCH signals
 // while still forwarding all other signals to the process.
-// If notifySocket is present, use it to read systemd notifications from the container and
-// forward them to notifySocketHost.
-func newSignalHandler(enableSubreaper bool, notifySocket *notifySocket) chan *signalHandler {
-	if enableSubreaper {
-		// set us as the subreaper before registering the signal handler for the container
-		if err := system.SetSubreaper(1); err != nil {
-			logrus.Warn(err)
-		}
-	}
+func newSignalHandler() chan *signalHandler {
 	handler := make(chan *signalHandler)
 
 	// Ensure that we have a large buffer size so that we do not miss any
@@ -37,11 +31,25 @@ func newSignalHandler(enableSubreaper bool, notifySocket *notifySocket) chan *si
 	// setup, except for SIGCHLD which is very important (see #5208).
 	signal.Notify(s, unix.SIGCHLD)
 	go func() {
-		// handle all signals for the process.
-		signal.Notify(s)
+		// Handle all signals for the process.
+		sigs := make([]os.Signal, 0, maxSignal)
+		for i := 1; i <= maxSignal; i++ {
+			switch sig := unix.Signal(i); sig {
+			case unix.SIGCHLD:
+				// Already set up above.
+			case unix.SIGTTIN, unix.SIGTTOU:
+				// Job control: use the default action (stop), see #1430.
+			case unix.SIGURG:
+				// SIGURG is used by the Go runtime for asynchronous
+				// preemption, so runc receives it from time to time,
+				// and it should not be forwarded to the container.
+			default:
+				sigs = append(sigs, sig)
+			}
+		}
+		signal.Notify(s, sigs...)
 		handler <- &signalHandler{
-			signals:      s,
-			notifySocket: notifySocket,
+			signals: s,
 		}
 	}()
 	return handler
@@ -55,31 +63,17 @@ type exit struct {
 }
 
 type signalHandler struct {
-	signals      chan os.Signal
-	notifySocket *notifySocket
+	signals chan os.Signal
 }
 
 // forward handles the main signal event loop forwarding, resizing, or reaping depending
 // on the signal received.
-func (h *signalHandler) forward(process *libcontainer.Process, tty *tty, detach bool) (int, error) {
+func (h *signalHandler) forward(process *libcontainer.Process, tty *tty) (int, error) {
 	// make sure we know the pid of our main process so that we can return
 	// after it dies.
-	if detach && h.notifySocket == nil {
-		return 0, nil
-	}
-
 	pid1, err := process.Pid()
 	if err != nil {
 		return -1, err
-	}
-
-	if h.notifySocket != nil {
-		if detach {
-			_ = h.notifySocket.run(pid1)
-			return 0, nil
-		}
-		_ = h.notifySocket.run(os.Getpid())
-		go func() { _ = h.notifySocket.run(0) }()
 	}
 
 	// Perform the initial tty resize. Always ignore errors resizing because
@@ -109,11 +103,6 @@ func (h *signalHandler) forward(process *libcontainer.Process, tty *tty, detach 
 					return e.status, nil
 				}
 			}
-		case unix.SIGURG:
-			// SIGURG is used by go runtime for async preemptive
-			// scheduling, so runc receives it from time to time,
-			// and it should not be forwarded to the container.
-			// Do nothing.
 		default:
 			us := s.(unix.Signal)
 			logrus.Debugf("forwarding signal %d (%s) to %d", int(us), unix.SignalName(us), pid1)
