@@ -153,9 +153,9 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/pkg/errors/Makefile # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/russross/blackfriday/v2/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/sirupsen/logrus/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/teris-io/shortid/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v2/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v2/Makefile # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/ventu-io/go-shortid/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/xrash/smetrics/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/golang.org/x/sys/unix/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/golang.org/x/sys/unix/*.s # gosub

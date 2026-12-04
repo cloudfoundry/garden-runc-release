@@ -19,7 +19,6 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/checkpoint-restore/go-criu/v8/rpc/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/console/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/coreos/go-systemd/v22/dbus/*.go # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/cpuguy83/go-md2man/v2/md2man/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/cyphar/filepath-securejoin/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/cyphar/filepath-securejoin/internal/consts/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/cyphar/filepath-securejoin/pathrs-lite/*.go # gosub
@@ -83,13 +82,13 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/selinux/go-selinux/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/selinux/go-selinux/label/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/selinux/pkg/pwalkdir/*.go # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/russross/blackfriday/v2/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/seccomp/libseccomp-golang/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/seccomp/libseccomp-golang/*.h # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/seccomp/libseccomp-golang/*.c # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/seccomp/libseccomp-golang/Makefile # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/sirupsen/logrus/*.go # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v3/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v3/Makefile # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/Makefile # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/nl/*.go # gosub
