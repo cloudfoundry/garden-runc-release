@@ -4,6 +4,23 @@ set -euo pipefail
 export PKG_CONFIG_PATH=/var/vcap/packages/iptables/lib/pkgconfig
 export PATH="/var/vcap/packages/pkgconf/bin:${PATH}"
 
+# Optional cross-compilation: set CROSS_TRIPLE (e.g. aarch64-linux-gnu).
+# CC must not be exported by the caller; it is derived from the triple.
+host_args=()
+if [[ -n "${CROSS_TRIPLE:-}" ]]; then
+  host_args+=("--host=${CROSS_TRIPLE}" "--build=$(gcc -dumpmachine)")
+  export CC="${CROSS_TRIPLE}-gcc"
+fi
+
+# STATIC=true builds a fully static binary: static deps, and libtool's
+# -all-static at link time (plain -static still leaves libc dynamic).
+dep_args=()
+make_args=()
+if [[ "${STATIC:-false}" == "true" ]]; then
+  dep_args+=(--enable-static --disable-shared)
+  make_args+=(LDFLAGS=-all-static)
+fi
+
 tar xf iptables/iptables-*.tar.xz
 tar xf iptables/libnftnl-*.tar.xz
 tar jxf iptables/libmnl-*.tar.bz2
@@ -11,7 +28,7 @@ tar jxf iptables/libmnl-*.tar.bz2
 (
   cd libmnl-*
 
-  ./configure "--prefix=${BOSH_INSTALL_TARGET}"
+  ./configure "--prefix=${BOSH_INSTALL_TARGET}" ${host_args[@]+"${host_args[@]}"} ${dep_args[@]+"${dep_args[@]}"}
   make
   make install
 )
@@ -19,7 +36,7 @@ tar jxf iptables/libmnl-*.tar.bz2
 (
   cd libnftnl-*
 
-  ./configure "--prefix=${BOSH_INSTALL_TARGET}"
+  ./configure "--prefix=${BOSH_INSTALL_TARGET}" ${host_args[@]+"${host_args[@]}"} ${dep_args[@]+"${dep_args[@]}"}
   make
   make install
 )
@@ -31,11 +48,7 @@ tar jxf iptables/libmnl-*.tar.bz2
     cp "${BOSH_COMPILE_TARGET}/config/config.guess" ./build-aux/config.guess
     cp "${BOSH_COMPILE_TARGET}/config/config.sub" ./build-aux/config.sub
   fi
-  if [[ "${STATIC:-false}" == "true" ]]; then
-    ./configure "--prefix=${BOSH_INSTALL_TARGET}" --enable-static --disable-shared
-  else
-    ./configure "--prefix=${BOSH_INSTALL_TARGET}"
-  fi
-  make
+  ./configure "--prefix=${BOSH_INSTALL_TARGET}" ${host_args[@]+"${host_args[@]}"} ${dep_args[@]+"${dep_args[@]}"}
+  make ${make_args[@]+"${make_args[@]}"}
   make install
 )

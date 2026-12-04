@@ -1,11 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Optional cross-compilation: set CROSS_TRIPLE (e.g. aarch64-linux-gnu) and
+# MUSL_ARCH (e.g. aarch64). The native cross gcc is used to build musl, and
+# musl-gcc is then pointed at it via REALGCC. Unset => native build (BOSH).
+musl_configure_args=()
+tar_configure_args=()
+if [[ -n "${CROSS_TRIPLE:-}" ]]; then
+  musl_configure_args+=("--target=${MUSL_ARCH:?MUSL_ARCH is required when CROSS_TRIPLE is set}" "CROSS_COMPILE=${CROSS_TRIPLE}-")
+  tar_configure_args+=("--host=${CROSS_TRIPLE}" "--build=$(gcc -dumpmachine)")
+  export REALGCC="${CROSS_TRIPLE}-gcc"
+fi
+
 musl_install_path=$PWD/musl/out
 
 tar xzf musl/musl-*.tar.gz
 pushd musl-*
-  ./configure --prefix=${musl_install_path}
+  ./configure --prefix=${musl_install_path} ${musl_configure_args[@]+"${musl_configure_args[@]}"}
   make install
 popd
 
@@ -17,7 +28,7 @@ export LDFLAGS=-static
 export FORCE_UNSAFE_CONFIGURE=1
 export PATH=${musl_install_path}/bin:$PATH
 export CC="musl-gcc -static"
-./configure
+./configure ${tar_configure_args[@]+"${tar_configure_args[@]}"}
 make
 
 mv src/tar "$BOSH_INSTALL_TARGET"
