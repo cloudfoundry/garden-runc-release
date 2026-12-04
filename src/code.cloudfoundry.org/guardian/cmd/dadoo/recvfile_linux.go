@@ -27,10 +27,6 @@ func recvFile(socket *os.File) (_ *os.File, err error) {
 	if err != nil {
 		return nil, os.NewSyscallError("recvmsg", err)
 	}
-	if n >= maxNameLen || oobn != len(oob) {
-		return nil, fmt.Errorf("recvfile: incorrect number of bytes read (n=%d oobn=%d)", n, oobn)
-	}
-
 	scms, err := unix.ParseSocketControlMessage(oob[:oobn])
 	if err != nil {
 		return nil, err
@@ -56,6 +52,10 @@ func recvFile(socket *os.File) (_ *os.File, err error) {
 			return nil, perr
 		}
 		fds = append(fds, scmFds...)
+	}
+
+	if n >= maxNameLen || oobn != len(oob) {
+		return nil, fmt.Errorf("recvfile: incorrect number of bytes read (n=%d oobn=%d)", n, oobn)
 	}
 
 	if len(scms) != 1 {
