@@ -7,7 +7,6 @@ dependencies:
   - pkgconf
 
 files:
-  - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/VERSION
   - code.cloudfoundry.org/guardian/vendor/modules.txt
   - code.cloudfoundry.org/guardian/go.mod # gosub
   - code.cloudfoundry.org/guardian/go.sum # gosub
@@ -50,6 +49,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/systemd/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/Makefile # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/VERSION # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/internal/cmsg/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/internal/linux/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/runc/internal/pathrs/*.go # gosub
@@ -89,6 +89,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/sirupsen/logrus/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v3/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v3/Makefile # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/urfave/cli/v3/autocomplete/* # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/Makefile # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/vishvananda/netlink/nl/*.go # gosub
