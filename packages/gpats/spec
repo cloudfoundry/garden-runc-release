@@ -54,6 +54,7 @@ files:
   - code.cloudfoundry.org/vendor/github.com/onsi/ginkgo/v2/reporters/*.go # gosub
   - code.cloudfoundry.org/vendor/github.com/onsi/ginkgo/v2/types/*.go # gosub
   - code.cloudfoundry.org/vendor/github.com/onsi/gomega/*.go # gosub
+  - code.cloudfoundry.org/vendor/github.com/onsi/gomega/Makefile # gosub
   - code.cloudfoundry.org/vendor/github.com/onsi/gomega/format/*.go # gosub
   - code.cloudfoundry.org/vendor/github.com/onsi/gomega/internal/*.go # gosub
   - code.cloudfoundry.org/vendor/github.com/onsi/gomega/internal/gutil/*.go # gosub
