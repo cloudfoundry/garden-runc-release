@@ -222,6 +222,9 @@ var _ = Describe("Nerd", func() {
 				Expect(err).NotTo(HaveOccurred())
 
 				time.Sleep(3 * time.Second)
+				// CloseIO has been attempted by now; a failure would have been logged
+				// immediately and retried only after 3s, so it must have succeeded.
+				Expect(testLogger.(*lagertest.TestLogger).LogMessages()).NotTo(ContainElement(ContainSubstring("failed-closing-stdin")))
 				_, werr := pw.Write([]byte("late data"))
 				Expect(werr).NotTo(HaveOccurred())
 				pw.Close()
@@ -242,6 +245,8 @@ var _ = Describe("Nerd", func() {
 
 				_, err := cnerd.Exec(testLogger, containerID, processID, processSpec, processIO)
 				Expect(err).NotTo(HaveOccurred())
+				// A failed CloseIO is logged immediately, long before the process reads stdin.
+				Consistently(testLogger.(*lagertest.TestLogger).LogMessages, "1s").ShouldNot(ContainElement(ContainSubstring("failed-closing-stdin")))
 				Eventually(stdout, "10s").Should(gbytes.Say("preloaded data"))
 			})
 
