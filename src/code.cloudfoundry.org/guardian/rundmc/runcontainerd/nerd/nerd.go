@@ -254,6 +254,7 @@ func exponentialBackoffCloseIO(process client.Process, ctx context.Context, log 
 			duration *= 2
 			continue
 		}
+		log.Debug("closed-stdin", lager.Data{"containerID": containerID, "processID": process.ID()})
 		break
 	}
 }
