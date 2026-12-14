@@ -206,6 +206,45 @@ var _ = Describe("Nerd", func() {
 				Eventually(stdout).Should(gbytes.Say("hello nerd"))
 			})
 
+			It("reads stdin that is written well after the process has started", func() {
+				processSpec := &specs.Process{
+					Args: []string{"/bin/cat"},
+					Cwd:  "/",
+				}
+
+				pr, pw := io.Pipe()
+				stdout := gbytes.NewBuffer()
+				processIO = func() (io.Reader, io.Writer, io.Writer, bool) {
+					return pr, io.MultiWriter(stdout, GinkgoWriter), nil, false
+				}
+
+				_, err := cnerd.Exec(testLogger, containerID, processID, processSpec, processIO)
+				Expect(err).NotTo(HaveOccurred())
+
+				time.Sleep(3 * time.Second)
+				_, werr := pw.Write([]byte("late data"))
+				Expect(werr).NotTo(HaveOccurred())
+				pw.Close()
+				Eventually(stdout, "10s").Should(gbytes.Say("late data"))
+			})
+
+			It("delivers preloaded stdin to a process that waits before reading it", func() {
+				processSpec := &specs.Process{
+					Args: []string{"/bin/sh", "-c", "sleep 3; cat"},
+					Cwd:  "/",
+				}
+
+				stdout := gbytes.NewBuffer()
+				processIO = func() (io.Reader, io.Writer, io.Writer, bool) {
+					stdin := bytes.NewBufferString("preloaded data")
+					return stdin, io.MultiWriter(stdout, GinkgoWriter), nil, false
+				}
+
+				_, err := cnerd.Exec(testLogger, containerID, processID, processSpec, processIO)
+				Expect(err).NotTo(HaveOccurred())
+				Eventually(stdout, "10s").Should(gbytes.Say("preloaded data"))
+			})
+
 			It("writes to stdout", func() {
 				processSpec := &specs.Process{
 					Args: []string{"/bin/echo", "hello nerd"},
