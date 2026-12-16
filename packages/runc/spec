@@ -34,6 +34,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/godbus/dbus/v5/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/capability/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/mountinfo/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/mountinfo/internal/sys/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/user/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/userns/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/mrunalp/fileutils/*.go # gosub

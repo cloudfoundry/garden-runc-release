@@ -275,6 +275,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/cpuinfo/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/cpuinfo/*.s # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/le/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/pool/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/regmask/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/internal/snapref/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/klauspost/compress/zstd/*.go # gosub
@@ -286,6 +287,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/locker/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/capability/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/mountinfo/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/mountinfo/internal/sys/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/reexec/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/signal/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/user/*.go # gosub
