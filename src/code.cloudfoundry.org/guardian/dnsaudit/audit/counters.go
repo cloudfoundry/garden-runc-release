@@ -20,6 +20,7 @@ type Counters struct {
 	ResponsesTimedOut  atomic.Uint64
 	PendingFull        atomic.Uint64
 	DedupCacheFull     atomic.Uint64
+	WriteErrors        atomic.Uint64
 }
 
 func (c *Counters) Values() map[string]uint64 {
@@ -38,6 +39,7 @@ func (c *Counters) Values() map[string]uint64 {
 		"responses_timed_out": c.ResponsesTimedOut.Load(),
 		"pending_full":        c.PendingFull.Load(),
 		"dedup_cache_full":    c.DedupCacheFull.Load(),
+		"write_errors":        c.WriteErrors.Load(),
 	}
 }
 

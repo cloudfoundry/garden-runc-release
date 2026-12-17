@@ -173,6 +173,7 @@ log (`/var/vcap/sys/log/dns-audit/dns-audit.stdout.log`) every 30 seconds:
 | `garden_errors` | Failed Garden API requests |
 | `missing_properties` | Packets attributed to a container whose properties weren't available yet or couldn't be fetched, including packets that were then suppressed, rate limited or excluded; their lines carry the handle only |
 | `read_errors` | Failed reads from the ring buffer |
+| `write_errors` | Lines that couldn't be written to `dns.log`; the daemon also logs the last error. A query whose line wasn't written isn't suppressed as a repeat |
 | `dedup_cache_full`, `pending_full` | Memory limits reached |
 
 ## Limitations

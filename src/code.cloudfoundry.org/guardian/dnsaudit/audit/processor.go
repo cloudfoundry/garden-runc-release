@@ -64,14 +64,20 @@ type Options struct {
 	MaxSuffixes       int
 	TopSuffixes       int
 	Host              Host
+	// WriteErr returns, and clears, the error of the last write to the log.
+	WriteErr func() error
 }
 
 type pendingKey struct {
-	handle string
-	id     uint16
-	port   uint16
-	name   string
-	qtype  string
+	handle     string
+	protocol   string
+	clientIP   string
+	clientPort uint16
+	serverIP   string
+	serverPort uint16
+	id         uint16
+	name       string
+	qtype      string
 }
 
 type pendingQuery struct {
@@ -192,7 +198,17 @@ func (p *Processor) handleQuery(ev Event, msg decode.Message) {
 		return
 	}
 
-	key := pendingKey{handle: container.Handle, id: msg.ID, port: msg.SrcPort, name: msg.Name, qtype: msg.Type}
+	key := pendingKey{
+		handle:     container.Handle,
+		protocol:   msg.Protocol,
+		clientIP:   msg.SrcIP,
+		clientPort: msg.SrcPort,
+		serverIP:   msg.DstIP,
+		serverPort: msg.DstPort,
+		id:         msg.ID,
+		name:       msg.Name,
+		qtype:      msg.Type,
+	}
 	if previous, ok := p.pending[key]; ok {
 		delete(p.pending, key)
 		p.Counters.ResponsesTimedOut.Add(1)
@@ -213,7 +229,17 @@ func (p *Processor) handleResponse(ev Event, msg decode.Message) {
 	if !ok {
 		return
 	}
-	key := pendingKey{handle: container.Handle, id: msg.ID, port: msg.DstPort, name: msg.Name, qtype: msg.Type}
+	key := pendingKey{
+		handle:     container.Handle,
+		protocol:   msg.Protocol,
+		clientIP:   msg.DstIP,
+		clientPort: msg.DstPort,
+		serverIP:   msg.SrcIP,
+		serverPort: msg.SrcPort,
+		id:         msg.ID,
+		name:       msg.Name,
+		qtype:      msg.Type,
+	}
 	pq, ok := p.pending[key]
 	if !ok {
 		p.Counters.ResponsesUnmatched.Add(1)
@@ -266,7 +292,7 @@ func (p *Processor) Flush() {
 func (p *Processor) summarise(now time.Time) {
 	p.lastPrune = now
 	for _, r := range p.deduper.Prune(now) {
-		p.logger.Info("dns-repeats", lager.Data{
+		p.write("dns-repeats", lager.Data{
 			"container":          r.Container,
 			"host":               p.opts.Host,
 			"query":              map[string]string{"name": r.Name, "type": r.Type},
@@ -283,7 +309,7 @@ func (p *Processor) summarise(now time.Time) {
 		if d.DroppedByCellLimit > 0 {
 			data["dropped_by_cell_limit"] = d.DroppedByCellLimit
 		}
-		p.logger.Info("dns-rate-limited", data)
+		p.write("dns-rate-limited", data)
 	}
 	p.limiter.Prune(now)
 }
@@ -298,8 +324,21 @@ func (p *Processor) emitQuery(container identity.Container, query Query, repeats
 	if response != nil {
 		data["response"] = response
 	}
-	p.logger.Info("dns-query", data)
+	if !p.write("dns-query", data) {
+		p.deduper.Forget(container, query.Name, query.Type)
+		return
+	}
 	p.Counters.QueriesLogged.Add(1)
+}
+
+// write logs a line and reports whether it was written.
+func (p *Processor) write(action string, data lager.Data) bool {
+	p.logger.Info(action, data)
+	if p.opts.WriteErr() != nil {
+		p.Counters.WriteErrors.Add(1)
+		return false
+	}
+	return true
 }
 
 func (p *Processor) PendingLen() int { return len(p.pending) }

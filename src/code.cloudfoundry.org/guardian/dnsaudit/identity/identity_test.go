@@ -77,21 +77,39 @@ var _ = Describe("CgroupIndex", func() {
 
 		_, ok := index.Path(424242)
 		Expect(ok).To(BeFalse())
-		Expect(index.Scans()).To(Equal(uint64(1)))
+		Expect(index.Scans()).To(Equal(uint64(1)), "no rescan within the interval")
 
 		clock.Advance(time.Second)
 		_, ok = index.Path(424242)
 		Expect(ok).To(BeFalse())
-		Expect(index.Scans()).To(Equal(uint64(1)), "unknown IDs aren't rescanned for a while")
+		Expect(index.Scans()).To(Equal(uint64(2)))
+
+		clock.Advance(time.Second)
+		_, ok = index.Path(424242)
+		Expect(ok).To(BeFalse())
+		Expect(index.Scans()).To(Equal(uint64(2)), "unknown IDs aren't rescanned for a while")
 
 		_, ok = index.Path(434343)
 		Expect(ok).To(BeFalse())
-		Expect(index.Scans()).To(Equal(uint64(2)))
+		Expect(index.Scans()).To(Equal(uint64(3)))
 
 		clock.Advance(10 * time.Second)
 		_, ok = index.Path(424242)
 		Expect(ok).To(BeFalse())
-		Expect(index.Scans()).To(Equal(uint64(3)))
+		Expect(index.Scans()).To(Equal(uint64(4)))
+	})
+
+	It("finds a cgroup created during the rescan cooldown once the cooldown is over", func() {
+		index.Scan()
+		id := inode(mkdir(root, "new"))
+
+		_, ok := index.Path(id)
+		Expect(ok).To(BeFalse())
+
+		clock.Advance(100 * time.Millisecond)
+		path, ok := index.Path(id)
+		Expect(ok).To(BeTrue())
+		Expect(path).To(Equal("new"))
 	})
 
 	It("forgets removed cgroups on the next scan", func() {

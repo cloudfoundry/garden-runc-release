@@ -353,6 +353,18 @@ var _ = Describe("dns-audit", func() {
 		})
 	})
 
+	Context("when the output log can't be written", func() {
+		BeforeEach(func() {
+			cfg["output_log_file"] = "/dev/full"
+		})
+
+		It("reports the write errors", func() {
+			runIn(handle1Init, "-server", serverIP, "-name", uniqueName("full"))
+			Eventually(session, "5s").Should(gbytes.Say(`dns-audit.write-output-log.*no space left on device`))
+			Eventually(session, "5s").Should(gbytes.Say(`dns-audit.metrics.*"write_errors":[1-9]`))
+		})
+	})
+
 	Context("when disabled", func() {
 		BeforeEach(func() {
 			cfg["enabled"] = false

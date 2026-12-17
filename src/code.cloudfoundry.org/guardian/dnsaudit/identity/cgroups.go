@@ -8,8 +8,8 @@ import (
 
 // CgroupIndex maps cgroup IDs (the inode numbers of cgroup v2 directories) to
 // paths below a root directory. It rescans the tree when it sees an unknown
-// ID, at most once per minRescan, and remembers IDs that are still unknown
-// after a scan for unknownTTL.
+// ID, at most once per minRescan, and remembers IDs that a scan didn't find
+// for unknownTTL.
 type CgroupIndex struct {
 	root       string
 	now        func() time.Time
@@ -44,11 +44,12 @@ func (c *CgroupIndex) Path(id uint64) (string, bool) {
 	if seen, ok := c.unknown[id]; ok && now.Sub(seen) < c.unknownTTL {
 		return "", false
 	}
-	if now.Sub(c.lastScan) >= c.minRescan {
-		c.Scan()
-		if path, ok := c.paths[id]; ok {
-			return path, true
-		}
+	if now.Sub(c.lastScan) < c.minRescan {
+		return "", false
+	}
+	c.Scan()
+	if path, ok := c.paths[id]; ok {
+		return path, true
 	}
 	c.unknown[id] = now
 	return "", false

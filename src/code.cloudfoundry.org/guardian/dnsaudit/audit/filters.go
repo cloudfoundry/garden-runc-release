@@ -117,6 +117,15 @@ func (d *Deduper) Logged(container identity.Container, name, qtype string, now t
 	d.bytes += size
 }
 
+// Forget drops a query, so that the next identical query is logged.
+func (d *Deduper) Forget(container identity.Container, name, qtype string) {
+	key := dedupKey{handle: container.Handle, name: name, qtype: qtype}
+	if _, ok := d.entries[key]; ok {
+		delete(d.entries, key)
+		d.bytes -= entrySize(key)
+	}
+}
+
 // Prune forgets queries not seen for a full window and returns the ones that
 // still had suppressed repeats, so their counts can be reported.
 func (d *Deduper) Prune(now time.Time) []Repeats {

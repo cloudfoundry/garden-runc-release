@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"sync/atomic"
@@ -67,8 +68,9 @@ func run(cfg config.Config, logger lager.Logger) error {
 		return fmt.Errorf("open output log file: %w", err)
 	}
 	defer output.Close()
+	writer := &errorWriter{w: output}
 	dnsLogger := lager.NewLogger("garden.dns-audit")
-	dnsLogger.RegisterSink(lager.NewPrettySink(output, lager.INFO))
+	dnsLogger.RegisterSink(lager.NewPrettySink(writer, lager.INFO))
 
 	cgroups := identity.NewCgroupIndex(cfg.CgroupRoot, time.Now)
 	cgroups.Scan()
@@ -94,6 +96,7 @@ func run(cfg config.Config, logger lager.Logger) error {
 		MaxSuffixes:       maxSuffixes,
 		TopSuffixes:       topSuffixes,
 		Host:              audit.Host{IP: cfg.HostIP, ID: cfg.HostID},
+		WriteErr:          writer.Err,
 	}, resolver, dnsLogger, time.Now)
 
 	c, err := capture.Open(cfg.CgroupRoot, cfg.RingBufferSizeKB*1024, cfg.CaptureResponses)
@@ -143,6 +146,10 @@ func run(cfg config.Config, logger lager.Logger) error {
 	defer metricsTicker.Stop()
 
 	report := func() {
+		if err := writer.lastErr; err != nil {
+			writer.lastErr = nil
+			logger.Error("write-output-log", err, lager.Data{"write_errors": processor.Counters.WriteErrors.Load()})
+		}
 		reportMetrics(logger, processor, resolver, c, readErrors.Load())
 	}
 
@@ -208,4 +215,30 @@ func reportMetrics(logger lager.Logger, processor *audit.Processor, resolver *id
 		data[name] = values[name]
 	}
 	logger.Info("metrics", data)
+}
+
+// errorWriter remembers write errors, which lager's sinks ignore. Lines are
+// written synchronously, so Err reports the error of the line just logged.
+type errorWriter struct {
+	w       io.Writer
+	err     error
+	lastErr error
+}
+
+func (e *errorWriter) Write(p []byte) (int, error) {
+	n, err := e.w.Write(p)
+	if err == nil && n < len(p) {
+		err = io.ErrShortWrite
+	}
+	e.err = err
+	if err != nil {
+		e.lastErr = err
+	}
+	return n, err
+}
+
+func (e *errorWriter) Err() error {
+	err := e.err
+	e.err = nil
+	return err
 }

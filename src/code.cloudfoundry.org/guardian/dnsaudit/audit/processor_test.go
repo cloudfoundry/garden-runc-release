@@ -2,6 +2,7 @@ package audit_test
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 
 	"code.cloudfoundry.org/guardian/dnsaudit/audit"
@@ -70,6 +71,7 @@ var _ = Describe("Processor", func() {
 		clock = &fakeClock{now: time.Unix(1000, 0)}
 		captured = time.Date(2026, 11, 5, 10, 15, 2, 123456789, time.UTC)
 		opts = audit.Options{
+			WriteErr:        func() error { return nil },
 			DedupWindow:     time.Minute,
 			RatePerSecond:   1,
 			Burst:           3,
@@ -263,6 +265,13 @@ var _ = Describe("Processor", func() {
 			Expect(processor.Counters.ResponsesUnmatched.Load()).To(Equal(uint64(3)))
 		})
 
+		It("doesn't match a response from another server", func() {
+			processor.Handle(egress(queryPacket(77, 5000, "c2.example")))
+			processor.Handle(ingress(udpPacket("192.0.2.53", "10.255.0.1", 53, 5000, dnsMessage(77, 0x8183, "c2.example", 1))))
+			Expect(logs("dns-query")).To(BeEmpty())
+			Expect(processor.Counters.ResponsesUnmatched.Load()).To(Equal(uint64(1)))
+		})
+
 		It("logs the query without a response after the timeout", func() {
 			processor.Handle(egress(queryPacket(77, 5000, "slow.example")))
 			clock.Advance(time.Second)
@@ -291,6 +300,29 @@ var _ = Describe("Processor", func() {
 			processor.Flush()
 			Expect(logs("dns-query")).To(HaveLen(1))
 			Expect(logs("dns-repeats")).To(HaveLen(1))
+		})
+	})
+
+	Context("when writing the log fails", func() {
+		var writeErr error
+
+		BeforeEach(func() {
+			writeErr = errors.New("disk full")
+			opts.WriteErr = func() error {
+				err := writeErr
+				writeErr = nil
+				return err
+			}
+		})
+
+		It("counts the failure and doesn't suppress the next identical query", func() {
+			processor.Handle(egress(queryPacket(1, 1, "example.com")))
+			Expect(processor.Counters.WriteErrors.Load()).To(Equal(uint64(1)))
+			Expect(processor.Counters.QueriesLogged.Load()).To(BeZero())
+
+			processor.Handle(egress(queryPacket(2, 1, "example.com")))
+			Expect(processor.Counters.QueriesLogged.Load()).To(Equal(uint64(1)))
+			Expect(processor.Counters.QueriesSuppressed.Load()).To(BeZero())
 		})
 	})
 
