@@ -138,6 +138,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/cloudfoundry/gosigar/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/cloudfoundry/gosigar/sys/windows/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/cloudfoundry/sonde-go/events/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/containerd/callscreen/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/cgroups/v3/cgroup1/stats/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/console/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/api/events/*.go # gosub
@@ -173,6 +174,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/images/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/images/archive/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/images/usage/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/internal/traversal/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/introspection/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/introspection/proxy/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/core/leases/*.go # gosub
@@ -198,6 +200,7 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/internal/fsview/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/internal/kmutex/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/internal/lazyregexp/*.go # gosub
+  - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/internal/netpolicy/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/internal/randutil/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/pkg/archive/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/containerd/containerd/v2/pkg/archive/compression/*.go # gosub
@@ -292,7 +295,6 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/signal/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/user/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/userns/*.go # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/mrunalp/fileutils/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/nu7hatch/gouuid/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/devices/config/*.go # gosub

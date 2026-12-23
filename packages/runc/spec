@@ -37,7 +37,6 @@ files:
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/mountinfo/internal/sys/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/user/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/moby/sys/userns/*.go # gosub
-  - code.cloudfoundry.org/guardian/vendor/github.com/mrunalp/fileutils/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/devices/*.go # gosub
   - code.cloudfoundry.org/guardian/vendor/github.com/opencontainers/cgroups/devices/config/*.go # gosub
