@@ -8,20 +8,20 @@ replace (
 )
 
 require (
-	code.cloudfoundry.org/archiver v0.100.0
-	code.cloudfoundry.org/clock v1.100.0
+	code.cloudfoundry.org/archiver v0.101.0
+	code.cloudfoundry.org/clock v1.101.0
 	code.cloudfoundry.org/commandrunner v0.90.0
-	code.cloudfoundry.org/debugserver v0.128.0
-	code.cloudfoundry.org/garden v0.16.0
-	code.cloudfoundry.org/lager/v3 v3.99.0
-	code.cloudfoundry.org/localip v0.101.0
+	code.cloudfoundry.org/debugserver v0.129.0
+	code.cloudfoundry.org/garden v0.17.0
+	code.cloudfoundry.org/lager/v3 v3.100.0
+	code.cloudfoundry.org/localip v0.102.0
 	github.com/BurntSushi/toml v1.6.0
 	github.com/cloudfoundry/dropsonde v1.1.0
 	github.com/cloudfoundry/gosigar v1.3.134
 	github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
 	github.com/containerd/cgroups/v3 v3.1.3
 	github.com/containerd/containerd/api v1.12.0
-	github.com/containerd/containerd/v2 v2.4.3
+	github.com/containerd/containerd/v2 v2.4.4
 	github.com/containerd/errdefs v1.0.0
 	github.com/containerd/typeurl/v2 v2.3.0
 	github.com/containers/image/v5 v5.36.2
@@ -40,12 +40,12 @@ require (
 	github.com/moby/sys/reexec v0.1.0
 	github.com/moby/sys/user v0.5.1
 	github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d
-	github.com/onsi/ginkgo/v2 v2.38.0
-	github.com/onsi/gomega v1.45.1
+	github.com/onsi/ginkgo/v2 v2.40.1
+	github.com/onsi/gomega v1.47.3
 	github.com/opencontainers/cgroups v0.1.2
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
-	github.com/opencontainers/runc v1.6.0
+	github.com/opencontainers/runc v1.6.1
 	github.com/opencontainers/runtime-spec v1.3.0
 	github.com/pkg/errors v0.9.1
 	github.com/sirupsen/logrus v1.10.2
@@ -59,14 +59,17 @@ require (
 	gopkg.in/yaml.v2 v2.4.0
 )
 
-require github.com/urfave/cli/v3 v3.14.0 // indirect
+require (
+	github.com/containerd/callscreen v0.1.0 // indirect
+	github.com/urfave/cli/v3 v3.14.0 // indirect
+)
 
 require (
 	cyphar.com/go-pathrs v0.2.7 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/Microsoft/hcsshim v0.15.0 // indirect
-	github.com/aperturerobotics/protobuf-go-lite v0.19.0 // indirect
+	github.com/aperturerobotics/protobuf-go-lite v0.20.0 // indirect
 	github.com/bmizerany/pat v0.0.0-20210406213842-e4b6760bdd6f // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/checkpoint-restore/go-criu/v8 v8.5.0 // indirect
@@ -104,7 +107,6 @@ require (
 	github.com/moby/sys/mountinfo v0.8.0 // indirect
 	github.com/moby/sys/signal v0.7.1 // indirect
 	github.com/moby/sys/userns v0.2.1 // indirect
-	github.com/mrunalp/fileutils v0.5.1 // indirect
 	github.com/nxadm/tail v1.4.11 // indirect
 	github.com/opencontainers/selinux v1.15.1 // indirect
 	github.com/openzipkin/zipkin-go v0.4.3 // indirect
@@ -126,7 +128,7 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/tools v0.54.0 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5 // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

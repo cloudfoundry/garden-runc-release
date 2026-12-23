@@ -1,7 +1,7 @@
-# code.cloudfoundry.org/archiver v0.100.0
+# code.cloudfoundry.org/archiver v0.101.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/archiver/extractor/test_helper
-# code.cloudfoundry.org/clock v1.100.0
+# code.cloudfoundry.org/clock v1.101.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/clock
 code.cloudfoundry.org/clock/fakeclock
@@ -12,10 +12,10 @@ code.cloudfoundry.org/commandrunner/fake_command_runner
 code.cloudfoundry.org/commandrunner/fake_command_runner/matchers
 code.cloudfoundry.org/commandrunner/linux_command_runner
 code.cloudfoundry.org/commandrunner/windows_command_runner
-# code.cloudfoundry.org/debugserver v0.128.0
+# code.cloudfoundry.org/debugserver v0.129.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/debugserver
-# code.cloudfoundry.org/garden v0.16.0
+# code.cloudfoundry.org/garden v0.17.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/garden
 code.cloudfoundry.org/garden/client
@@ -27,14 +27,14 @@ code.cloudfoundry.org/garden/server/bomberman
 code.cloudfoundry.org/garden/server/streamer
 code.cloudfoundry.org/garden/server/timebomb
 code.cloudfoundry.org/garden/transport
-# code.cloudfoundry.org/lager/v3 v3.99.0
+# code.cloudfoundry.org/lager/v3 v3.100.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/lager/v3
 code.cloudfoundry.org/lager/v3/chug
 code.cloudfoundry.org/lager/v3/internal/truncate
 code.cloudfoundry.org/lager/v3/lagerctx
 code.cloudfoundry.org/lager/v3/lagertest
-# code.cloudfoundry.org/localip v0.101.0
+# code.cloudfoundry.org/localip v0.102.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/localip
 # cyphar.com/go-pathrs v0.2.7
@@ -91,7 +91,7 @@ github.com/Microsoft/hcsshim/internal/winapi/cimwriter
 github.com/Microsoft/hcsshim/internal/winapi/types
 github.com/Microsoft/hcsshim/osversion
 github.com/Microsoft/hcsshim/pkg/ociwclayer
-# github.com/aperturerobotics/protobuf-go-lite v0.19.0
+# github.com/aperturerobotics/protobuf-go-lite v0.20.0
 ## explicit; go 1.23
 github.com/aperturerobotics/protobuf-go-lite
 # github.com/bmizerany/pat v0.0.0-20210406213842-e4b6760bdd6f
@@ -144,6 +144,9 @@ github.com/cloudfoundry/gosigar/sys/windows
 # github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
 ## explicit; go 1.23
 github.com/cloudfoundry/sonde-go/events
+# github.com/containerd/callscreen v0.1.0
+## explicit; go 1.25.0
+github.com/containerd/callscreen
 # github.com/containerd/cgroups/v3 v3.1.3
 ## explicit; go 1.22.0
 github.com/containerd/cgroups/v3/cgroup1/stats
@@ -175,7 +178,7 @@ github.com/containerd/containerd/api/types
 github.com/containerd/containerd/api/types/runc/options
 github.com/containerd/containerd/api/types/task
 github.com/containerd/containerd/api/types/transfer
-# github.com/containerd/containerd/v2 v2.4.3
+# github.com/containerd/containerd/v2 v2.4.4
 ## explicit; go 1.26.3
 github.com/containerd/containerd/v2/client
 github.com/containerd/containerd/v2/cmd/containerd-shim-runc-v2/process
@@ -189,6 +192,7 @@ github.com/containerd/containerd/v2/core/events/proxy
 github.com/containerd/containerd/v2/core/images
 github.com/containerd/containerd/v2/core/images/archive
 github.com/containerd/containerd/v2/core/images/usage
+github.com/containerd/containerd/v2/core/internal/traversal
 github.com/containerd/containerd/v2/core/introspection
 github.com/containerd/containerd/v2/core/introspection/proxy
 github.com/containerd/containerd/v2/core/leases
@@ -214,6 +218,7 @@ github.com/containerd/containerd/v2/internal/cleanup
 github.com/containerd/containerd/v2/internal/fsview
 github.com/containerd/containerd/v2/internal/kmutex
 github.com/containerd/containerd/v2/internal/lazyregexp
+github.com/containerd/containerd/v2/internal/netpolicy
 github.com/containerd/containerd/v2/internal/randutil
 github.com/containerd/containerd/v2/internal/userns
 github.com/containerd/containerd/v2/pkg/archive
@@ -474,15 +479,12 @@ github.com/moby/sys/user
 # github.com/moby/sys/userns v0.2.1
 ## explicit; go 1.21
 github.com/moby/sys/userns
-# github.com/mrunalp/fileutils v0.5.1
-## explicit; go 1.13
-github.com/mrunalp/fileutils
 # github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d
 ## explicit
 github.com/nu7hatch/gouuid
 # github.com/nxadm/tail v1.4.11
 ## explicit; go 1.13
-# github.com/onsi/ginkgo/v2 v2.38.0
+# github.com/onsi/ginkgo/v2 v2.40.1
 ## explicit; go 1.26.7
 github.com/onsi/ginkgo/v2
 github.com/onsi/ginkgo/v2/config
@@ -493,20 +495,24 @@ github.com/onsi/ginkgo/v2/ginkgo/build
 github.com/onsi/ginkgo/v2/ginkgo/command
 github.com/onsi/ginkgo/v2/ginkgo/generators
 github.com/onsi/ginkgo/v2/ginkgo/internal
+github.com/onsi/ginkgo/v2/ginkgo/internal/planfile
 github.com/onsi/ginkgo/v2/ginkgo/labels
 github.com/onsi/ginkgo/v2/ginkgo/outline
 github.com/onsi/ginkgo/v2/ginkgo/run
 github.com/onsi/ginkgo/v2/ginkgo/unfocus
 github.com/onsi/ginkgo/v2/ginkgo/watch
 github.com/onsi/ginkgo/v2/internal
+github.com/onsi/ginkgo/v2/internal/focusfailures
 github.com/onsi/ginkgo/v2/internal/global
 github.com/onsi/ginkgo/v2/internal/interrupt_handler
 github.com/onsi/ginkgo/v2/internal/parallel_support
+github.com/onsi/ginkgo/v2/internal/planlayers
+github.com/onsi/ginkgo/v2/internal/planreport
 github.com/onsi/ginkgo/v2/internal/reporters
 github.com/onsi/ginkgo/v2/internal/testingtproxy
 github.com/onsi/ginkgo/v2/reporters
 github.com/onsi/ginkgo/v2/types
-# github.com/onsi/gomega v1.45.1
+# github.com/onsi/gomega v1.47.3
 ## explicit; go 1.26.7
 github.com/onsi/gomega
 github.com/onsi/gomega/format
@@ -546,7 +552,7 @@ github.com/opencontainers/go-digest
 github.com/opencontainers/image-spec/identity
 github.com/opencontainers/image-spec/specs-go
 github.com/opencontainers/image-spec/specs-go/v1
-# github.com/opencontainers/runc v1.6.0
+# github.com/opencontainers/runc v1.6.1
 ## explicit; go 1.26.0
 github.com/opencontainers/runc
 github.com/opencontainers/runc/internal/cmsg
@@ -765,7 +771,7 @@ golang.org/x/tools/internal/stdlib
 golang.org/x/tools/internal/typeparams
 golang.org/x/tools/internal/typesinternal
 golang.org/x/tools/internal/versions
-# google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006
+# google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5
 ## explicit; go 1.26.0
 google.golang.org/genproto/googleapis/rpc/status
 # google.golang.org/grpc v1.86.0

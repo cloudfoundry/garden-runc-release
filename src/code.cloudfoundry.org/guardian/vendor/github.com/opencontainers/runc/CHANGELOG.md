@@ -4,7 +4,38 @@ This file documents all notable changes made to this project since runc 1.0.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Unreleased 1.6.z]
+
+## [1.6.1] - 2026-12-17
+
+> I took the wrong road that led to the wrong tendencies.
+
+### Security ###
+
+This release includes a fix for the following high-severity security issue:
+
+- [CVE-2026-151720][] is a flaw in the `tmpcopyup` mount option (used by
+  Podman and CRI-O), which copied the contents of the mountpoint following
+  symlinks. A container sharing a writable volume with the container being
+  started could make runc read or write host files.
+
+[CVE-2026-151720]: https://github.com/opencontainers/runc/security/advisories/GHSA-xvf6-j2xc-68w3
+
+### Changed ###
+- Updated static release binaries to [libseccomp 2.6.2][], which fixes a few
+  security issues. (#5655, #5656)
+- Updated to [libpathrs 0.2.7][], which includes quite a few fixes for panics
+  on older and custom kernels, as well as resolving some s390x build issues.
+  (#5644)
+- The `tmpcopyup` mount option no longer follows paths in the directory being
+  copied. As a result, the depth of the directory tree which can be copied is
+  now limited by the number of open files (two per level, so about 500 levels
+  with the limit of 1024), and a directory entry which is listed twice because
+  of a concurrent modification is now an error. In addition, FIFOs and sockets
+  are now copied (previously, they resulted in an error).
+
+[libseccomp 2.6.2]: https://github.com/seccomp/libseccomp/releases/tag/v2.6.2
+[libpathrs 0.2.7]: https://github.com/cyphar/libpathrs/releases/tag/v0.2.7
 
 ## [1.6.0] - 2026-11-27
 
@@ -2213,7 +2244,6 @@ implementation (libcontainer) is *not* covered by this policy.
    cgroups at all during `runc update`). (#2994)
 
 <!-- minor releases -->
-[Unreleased]: https://github.com/opencontainers/runc/compare/v1.6.0...HEAD
 [1.6.0]: https://github.com/opencontainers/runc/compare/v1.6.0-rc.2...v1.6.0
 [1.5.0]: https://github.com/opencontainers/runc/compare/v1.5.0-rc.3...v1.5.0
 [1.4.0]: https://github.com/opencontainers/runc/compare/v1.4.0-rc.3...v1.4.0
@@ -2297,5 +2327,8 @@ implementation (libcontainer) is *not* covered by this policy.
 [1.5.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.4.0...v1.5.0-rc.1
 
 <!-- 1.6.z patch releases -->
+[Unreleased 1.6.z]: https://github.com/opencontainers/runc/compare/v1.6.1...release-1.6
+[1.6.1]: https://github.com/opencontainers/runc/compare/v1.6.0...v1.6.1
+[1.6.0]: https://github.com/opencontainers/runc/compare/v1.6.0-rc.2...v1.6.0
 [1.6.0-rc.2]: https://github.com/opencontainers/runc/compare/v1.6.0-rc.1...v1.6.0-rc.2
 [1.6.0-rc.1]: https://github.com/opencontainers/runc/compare/v1.5.0...v1.6.0-rc.1
