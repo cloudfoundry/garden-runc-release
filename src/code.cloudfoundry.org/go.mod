@@ -3,17 +3,17 @@ module code.cloudfoundry.org
 go 1.26.12
 
 require (
-	code.cloudfoundry.org/archiver v0.100.0
-	code.cloudfoundry.org/garden v0.16.0
+	code.cloudfoundry.org/archiver v0.101.0
+	code.cloudfoundry.org/garden v0.17.0
 	code.cloudfoundry.org/guardian v1.95.0
-	code.cloudfoundry.org/lager/v3 v3.99.0
+	code.cloudfoundry.org/lager/v3 v3.100.0
 	github.com/BurntSushi/toml v1.6.0
 	github.com/cloudfoundry/gosigar v1.3.134
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/logrusorgru/aurora v2.0.3+incompatible
 	github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d
-	github.com/onsi/ginkgo/v2 v2.38.0
-	github.com/onsi/gomega v1.45.1
+	github.com/onsi/ginkgo/v2 v2.40.1
+	github.com/onsi/gomega v1.47.3
 	github.com/wavefronthq/wavefront-sdk-go v0.15.0
 	golang.org/x/sys v0.51.0
 	gopkg.in/yaml.v2 v2.4.0
