@@ -38,10 +38,10 @@ libseccomp/libseccomp-2.6.2.tar.gz:
   size: 660276
   object_id: f22d8a86-d5ea-47bd-5d97-babe2804ab62
   sha: sha256:6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42
-libtool/libtool-2.6.2-1.tar.gz:
-  size: 2113935
-  object_id: 63c0d105-0c74-4195-7fb0-e9938c8c8c9b
-  sha: sha256:aa91ec6e9e32b0186477c306daa7a15f5e51a28867f0601f56fc0f3f240e1df1
+libtool/libtool-2.6.2-3.tar.gz:
+  size: 2115029
+  object_id: c34c8d76-98f1-45f2-418b-bf0b87ca5d37
+  sha: sha256:84180637fa1083c55525fa3d0fb2c328e175519609702a077e3f6b12420efebc
 lzo/lzo-2.09.tar.gz:
   size: 594855
   object_id: 39bb6d9a-e168-4137-7751-c8262b743f1d
