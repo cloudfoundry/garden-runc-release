@@ -8,7 +8,7 @@ automake/automake-1.20.tar.gz:
   sha: sha256:df7696d9f7cc7e98b9ff46bbbf5fa72c0bbdf629b4ca05ecdc9150ee4561c072
 busybox/busybox-1.37.0.tar.gz:
   size: 2206253
-  object_id: 8837376b-fcf6-4f74-66b7-871459a64bb4
+  object_id: 79695aee-0ba6-4db4-7cab-ea660be96a7f
   sha: sha256:ddd55fb963ffa2b478723d6a9273d1757833a4cf2f3bd8cec97f0a24c2a6616c
 containerd/containerd-2.4.4-linux-amd64.tar.gz:
   size: 36415237
