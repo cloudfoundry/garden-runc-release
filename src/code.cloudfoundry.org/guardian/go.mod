@@ -8,17 +8,17 @@ replace (
 )
 
 require (
-	code.cloudfoundry.org/archiver v0.101.0
-	code.cloudfoundry.org/clock v1.101.0
-	code.cloudfoundry.org/commandrunner v0.90.0
-	code.cloudfoundry.org/debugserver v0.129.0
-	code.cloudfoundry.org/garden v0.17.0
-	code.cloudfoundry.org/lager/v3 v3.100.0
-	code.cloudfoundry.org/localip v0.102.0
+	code.cloudfoundry.org/archiver v0.102.0
+	code.cloudfoundry.org/clock v1.102.0
+	code.cloudfoundry.org/commandrunner v0.91.0
+	code.cloudfoundry.org/debugserver v0.130.0
+	code.cloudfoundry.org/garden v0.18.0
+	code.cloudfoundry.org/lager/v3 v3.101.0
+	code.cloudfoundry.org/localip v0.103.0
 	github.com/BurntSushi/toml v1.6.0
 	github.com/cloudfoundry/dropsonde v1.1.0
 	github.com/cloudfoundry/gosigar v1.3.134
-	github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
+	github.com/cloudfoundry/sonde-go v0.0.0-20261229081419-55a72bf13015
 	github.com/containerd/cgroups/v3 v3.1.3
 	github.com/containerd/containerd/api v1.12.0
 	github.com/containerd/containerd/v2 v2.4.4
@@ -40,8 +40,8 @@ require (
 	github.com/moby/sys/reexec v0.1.0
 	github.com/moby/sys/user v0.5.1
 	github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d
-	github.com/onsi/ginkgo/v2 v2.40.1
-	github.com/onsi/gomega v1.47.3
+	github.com/onsi/ginkgo/v2 v2.41.1
+	github.com/onsi/gomega v1.47.7
 	github.com/opencontainers/cgroups v0.1.2
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
@@ -97,7 +97,7 @@ require (
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
+	github.com/google/pprof v0.0.0-20261229172543-bc282936bd86 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
 	github.com/hashicorp/errwrap v1.1.0 // indirect

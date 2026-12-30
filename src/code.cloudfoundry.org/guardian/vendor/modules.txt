@@ -1,21 +1,21 @@
-# code.cloudfoundry.org/archiver v0.101.0
+# code.cloudfoundry.org/archiver v0.102.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/archiver/extractor/test_helper
-# code.cloudfoundry.org/clock v1.101.0
+# code.cloudfoundry.org/clock v1.102.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/clock
 code.cloudfoundry.org/clock/fakeclock
-# code.cloudfoundry.org/commandrunner v0.90.0
+# code.cloudfoundry.org/commandrunner v0.91.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/commandrunner
 code.cloudfoundry.org/commandrunner/fake_command_runner
 code.cloudfoundry.org/commandrunner/fake_command_runner/matchers
 code.cloudfoundry.org/commandrunner/linux_command_runner
 code.cloudfoundry.org/commandrunner/windows_command_runner
-# code.cloudfoundry.org/debugserver v0.129.0
+# code.cloudfoundry.org/debugserver v0.130.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/debugserver
-# code.cloudfoundry.org/garden v0.17.0
+# code.cloudfoundry.org/garden v0.18.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/garden
 code.cloudfoundry.org/garden/client
@@ -27,14 +27,14 @@ code.cloudfoundry.org/garden/server/bomberman
 code.cloudfoundry.org/garden/server/streamer
 code.cloudfoundry.org/garden/server/timebomb
 code.cloudfoundry.org/garden/transport
-# code.cloudfoundry.org/lager/v3 v3.100.0
+# code.cloudfoundry.org/lager/v3 v3.101.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/lager/v3
 code.cloudfoundry.org/lager/v3/chug
 code.cloudfoundry.org/lager/v3/internal/truncate
 code.cloudfoundry.org/lager/v3/lagerctx
 code.cloudfoundry.org/lager/v3/lagertest
-# code.cloudfoundry.org/localip v0.102.0
+# code.cloudfoundry.org/localip v0.103.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/localip
 # cyphar.com/go-pathrs v0.2.7
@@ -141,7 +141,7 @@ github.com/cloudfoundry/dropsonde/runtime_stats
 ## explicit; go 1.26.12
 github.com/cloudfoundry/gosigar
 github.com/cloudfoundry/gosigar/sys/windows
-# github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
+# github.com/cloudfoundry/sonde-go v0.0.0-20261229081419-55a72bf13015
 ## explicit; go 1.23
 github.com/cloudfoundry/sonde-go/events
 # github.com/containerd/callscreen v0.1.0
@@ -410,7 +410,7 @@ github.com/google/go-cmp/cmp/internal/diff
 github.com/google/go-cmp/cmp/internal/flags
 github.com/google/go-cmp/cmp/internal/function
 github.com/google/go-cmp/cmp/internal/value
-# github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b
+# github.com/google/pprof v0.0.0-20261229172543-bc282936bd86
 ## explicit; go 1.26.0
 github.com/google/pprof/profile
 # github.com/google/uuid v1.6.0
@@ -484,8 +484,8 @@ github.com/moby/sys/userns
 github.com/nu7hatch/gouuid
 # github.com/nxadm/tail v1.4.11
 ## explicit; go 1.13
-# github.com/onsi/ginkgo/v2 v2.40.1
-## explicit; go 1.26.7
+# github.com/onsi/ginkgo/v2 v2.41.1
+## explicit; go 1.26.0
 github.com/onsi/ginkgo/v2
 github.com/onsi/ginkgo/v2/config
 github.com/onsi/ginkgo/v2/formatter
@@ -512,8 +512,8 @@ github.com/onsi/ginkgo/v2/internal/reporters
 github.com/onsi/ginkgo/v2/internal/testingtproxy
 github.com/onsi/ginkgo/v2/reporters
 github.com/onsi/ginkgo/v2/types
-# github.com/onsi/gomega v1.47.3
-## explicit; go 1.26.7
+# github.com/onsi/gomega v1.47.7
+## explicit; go 1.26.0
 github.com/onsi/gomega
 github.com/onsi/gomega/format
 github.com/onsi/gomega/gbytes
