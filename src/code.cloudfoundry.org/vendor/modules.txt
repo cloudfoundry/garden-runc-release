@@ -1,10 +1,10 @@
-# code.cloudfoundry.org/archiver v0.101.0
+# code.cloudfoundry.org/archiver v0.102.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/archiver/extractor/test_helper
-# code.cloudfoundry.org/commandrunner v0.90.0
+# code.cloudfoundry.org/commandrunner v0.91.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/commandrunner
-# code.cloudfoundry.org/garden v0.17.0
+# code.cloudfoundry.org/garden v0.18.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/garden
 code.cloudfoundry.org/garden/client
@@ -22,7 +22,7 @@ code.cloudfoundry.org/guardian/rundmc/cgroups
 code.cloudfoundry.org/guardian/rundmc/cgroups/fs
 code.cloudfoundry.org/guardian/rundmc/event
 code.cloudfoundry.org/guardian/rundmc/goci
-# code.cloudfoundry.org/lager/v3 v3.100.0
+# code.cloudfoundry.org/lager/v3 v3.101.0
 ## explicit; go 1.26.7
 code.cloudfoundry.org/lager/v3
 code.cloudfoundry.org/lager/v3/internal/truncate
@@ -47,7 +47,7 @@ github.com/cloudfoundry/dropsonde/metrics
 ## explicit; go 1.26.12
 github.com/cloudfoundry/gosigar
 github.com/cloudfoundry/gosigar/sys/windows
-# github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
+# github.com/cloudfoundry/sonde-go v0.0.0-20261229081419-55a72bf13015
 ## explicit; go 1.23
 github.com/cloudfoundry/sonde-go/events
 # github.com/coreos/go-systemd/v22 v22.8.0
@@ -76,7 +76,7 @@ github.com/google/go-cmp/cmp/internal/diff
 github.com/google/go-cmp/cmp/internal/flags
 github.com/google/go-cmp/cmp/internal/function
 github.com/google/go-cmp/cmp/internal/value
-# github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b
+# github.com/google/pprof v0.0.0-20261229172543-bc282936bd86
 ## explicit; go 1.26.0
 github.com/google/pprof/profile
 # github.com/hashicorp/errwrap v1.1.0
@@ -104,8 +104,8 @@ github.com/moby/sys/userns
 # github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d
 ## explicit
 github.com/nu7hatch/gouuid
-# github.com/onsi/ginkgo/v2 v2.40.1
-## explicit; go 1.26.7
+# github.com/onsi/ginkgo/v2 v2.41.1
+## explicit; go 1.26.0
 github.com/onsi/ginkgo/v2
 github.com/onsi/ginkgo/v2/config
 github.com/onsi/ginkgo/v2/formatter
@@ -132,8 +132,8 @@ github.com/onsi/ginkgo/v2/internal/reporters
 github.com/onsi/ginkgo/v2/internal/testingtproxy
 github.com/onsi/ginkgo/v2/reporters
 github.com/onsi/ginkgo/v2/types
-# github.com/onsi/gomega v1.47.3
-## explicit; go 1.26.7
+# github.com/onsi/gomega v1.47.7
+## explicit; go 1.26.0
 github.com/onsi/gomega
 github.com/onsi/gomega/format
 github.com/onsi/gomega/gbytes
